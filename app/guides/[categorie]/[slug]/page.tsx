@@ -110,9 +110,9 @@ export default async function PageGuide({
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               Le simulateur calcule la rentabilité d&apos;un parking,
-              d&apos;un garage ou d&apos;un box, nette après impôts, avec le
-              régime fiscal le plus avantageux pour votre situation. Gratuit,
-              sans inscription.
+              d&apos;un garage ou d&apos;un box, nette après impôts, et
+              compare micro-foncier et régime réel sur vos chiffres. Sans
+              inscription.
             </p>
             <Link
               href="/simulateur"

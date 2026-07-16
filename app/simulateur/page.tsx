@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   title:
     "Simulateur de rentabilité : parking, garage ou box (2026) — brute, nette, après impôts",
   description:
-    "Calculez gratuitement la rentabilité d'un parking, d'un garage ou d'un box : rentabilité brute, nette de charges et nette après impôts, avec le régime fiscal conseillé (micro-foncier ou réel). Sans inscription, règles 2026 sourcées BOFiP et impots.gouv.fr.",
+    "Simulateur de rentabilité d'un parking, garage ou box : brute, nette de charges et nette après impôts, avec comparaison micro-foncier / régime réel sur vos chiffres. Sans compte, règles 2026 sourcées BOFiP et impots.gouv.fr.",
 };
 
 export default function PageSimulateur() {
@@ -17,13 +17,12 @@ export default function PageSimulateur() {
       <main className="flex-1 pt-16">
         <section className="mx-auto max-w-5xl px-4 pt-14 pb-10 sm:px-6">
           <h1 className="max-w-3xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-            Combien rapporte vraiment un parking, un garage ou un box ?
+            Combien rapporte un parking, un garage ou un box ?
           </h1>
           <p className="mt-4 max-w-2xl text-muted-foreground">
-            Rentabilité brute, nette de charges, et surtout nette après
-            impôts, avec le régime fiscal le plus avantageux pour votre
-            situation. Calcul immédiat, sans inscription, règles fiscales{" "}
-            2026 sourcées.
+            Rentabilité brute, nette de charges, et nette après impôts, avec
+            la comparaison micro-foncier / régime réel sur vos chiffres.
+            Calcul immédiat, sans inscription, règles fiscales 2026 sourcées.
           </p>
 
           <div className="mt-10">
@@ -42,10 +41,10 @@ export default function PageSimulateur() {
                 La rentabilité brute rapporte les loyers annuels au coût
                 d&apos;acquisition complet (prix + frais de notaire). La
                 nette déduit la taxe foncière, les charges de copropriété et
-                l&apos;assurance. La nette après impôts retire enfin
+                l&apos;assurance. La nette après impôts déduit en plus
                 l&apos;impôt sur le revenu et les prélèvements sociaux de
-                17,2 % : c&apos;est le seul chiffre qui reflète ce qui reste
-                dans votre poche.
+                17,2 % : c&apos;est le revenu effectivement conservé après
+                fiscalité.
               </p>
             </div>
             <div className="rounded-2xl border border-border bg-card p-6">

@@ -18,6 +18,52 @@ export type TypeLocationMeublee =
   | "tourisme_classe"
   | "tourisme_non_classe";
 
+/* ── Profil foyer enrichi (0009) ─────────────────────────────────────────────
+   Les tableaux VALEURS_* sont la source unique côté app (formulaire + action)
+   et le miroir des CHECK SQL de 0009_profil_foyer.sql : toute évolution se
+   fait dans les deux fichiers. */
+
+export const VALEURS_SITUATION_FAMILIALE = ["seul", "couple"] as const;
+export type SituationFamiliale = (typeof VALEURS_SITUATION_FAMILIALE)[number];
+
+export const VALEURS_STATUT_ENFANT = [
+  "mineur",
+  "majeur_rattache",
+  "majeur_detache",
+] as const;
+export type StatutEnfant = (typeof VALEURS_STATUT_ENFANT)[number];
+
+export interface EnfantProfil {
+  annee_naissance: number | null;
+  statut: StatutEnfant;
+  etudiant: boolean;
+}
+
+export const VALEURS_RP_STATUT = ["proprietaire", "locataire"] as const;
+export type RpStatut = (typeof VALEURS_RP_STATUT)[number];
+
+export const VALEURS_AMBITION = [
+  "securiser",
+  "optimiser",
+  "structurer",
+] as const;
+export type Ambition = (typeof VALEURS_AMBITION)[number];
+
+export const VALEURS_TEMPS_DISPONIBLE = [
+  "minimal",
+  "quelques_heures",
+  "investi",
+] as const;
+export type TempsDisponible = (typeof VALEURS_TEMPS_DISPONIBLE)[number];
+
+export const VALEURS_TOLERANCE_ENGAGEMENT = [
+  "reversible",
+  "engagements_ok",
+  "structures_ok",
+] as const;
+export type ToleranceEngagement =
+  (typeof VALEURS_TOLERANCE_ENGAGEMENT)[number];
+
 export interface Bien {
   id: string;
   user_id: string;
@@ -86,6 +132,29 @@ export interface Profil {
   revenus_fonciers_foyer: number | null;
   patrimoine_immo_total: number | null;
   mode_avance: boolean;
+
+  // ── Profil foyer enrichi (0009), tout facultatif ──
+  situation_familiale: SituationFamiliale | null;
+  annee_naissance: number | null;
+  annee_naissance_conjoint: number | null;
+  /** jsonb : re-normaliser à l'exécution avant usage (le CHECK SQL ne garantit que le type array). */
+  enfants: EnfantProfil[];
+  /** Revenu imposable de l'avis : s'il est renseigné, la TMI marginale au barème PRIME sur `tmi`. */
+  revenu_imposable_foyer: number | null;
+  rp_statut: RpStatut | null;
+  rp_piece_libre: boolean;
+  /** null = « je ne sais pas » → le moteur affiche la fourchette 159-215 €/m². */
+  rp_zone_idf: boolean | null;
+  rp_piece_surface_m2: number | null;
+  projet_vendre: boolean;
+  projet_acheter: boolean;
+  projet_demenager: boolean;
+  projet_transmettre: boolean;
+  projet_retraite: boolean;
+  ambition: Ambition | null;
+  temps_disponible: TempsDisponible | null;
+  tolerance_engagement: ToleranceEngagement | null;
+
   created_at: string;
   updated_at: string;
 }

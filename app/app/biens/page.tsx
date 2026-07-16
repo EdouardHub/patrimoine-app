@@ -36,7 +36,7 @@ export default async function PageBiens() {
           className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition-transform hover:scale-105"
         >
           <Plus className="h-4 w-4" />
-          Ajouter un parking
+          Ajouter un bien
         </Link>
       </div>
 
@@ -46,9 +46,9 @@ export default async function PageBiens() {
             <Building2 className="h-8 w-8" />
           </span>
           <p className="mx-auto mt-5 max-w-md text-sm text-muted-foreground">
-            Ajoutez votre premier parking pour suivre sa rentabilité, son
-            cash-flow et son régime fiscal. La saisie est guidée et chaque
-            champ est expliqué.
+            Ajoutez votre premier bien, parking, garage, box ou appartement,
+            pour suivre sa rentabilité, son cash-flow et son régime fiscal.
+            La saisie est guidée et chaque champ est expliqué.
           </p>
         </div>
       ) : (

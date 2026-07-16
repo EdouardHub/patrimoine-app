@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   // NOTE: nom du produit provisoire ("Mes biens"), le vrai nom sera choisi plus tard
   title: "Mes biens — Suivi et optimisation fiscale de vos biens locatifs",
   description:
-    "Suivez la rentabilité, le cash-flow et la fiscalité de vos biens locatifs, bien par bien. Premier module : le parking. Simulateur gratuit, checklist d'optimisations et comparateur micro-foncier vs réel, sources officielles à l'appui.",
+    "Suivez la rentabilité, le cash-flow et la fiscalité de vos biens locatifs, bien par bien : parkings, garages, box, appartements nus et meublés (LMNP). Simulateur sans compte, checklist des leviers et comparateur micro / réel, sources officielles à l'appui.",
 };
 
 export default function RootLayout({

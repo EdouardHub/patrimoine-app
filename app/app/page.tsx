@@ -21,10 +21,17 @@ import {
 } from "@/lib/calculs";
 import { formatEuros, formatPourcent } from "@/lib/format";
 import type { Profil } from "@/lib/types";
-import { comparerRegimes } from "@/lib/moteur/comparateur";
+import { comparerRegimes, ANNEE_FISCALE } from "@/lib/moteur/comparateur";
 import { consoliderFoncier } from "@/lib/moteur/foyer";
+import type { RegleFiscale } from "@/lib/moteur/checklist";
+import {
+  evaluerStrategies,
+  profilFoyerRenseigne,
+} from "@/lib/moteur/strategies";
 import { GraphiqueFlux, type FluxBien } from "@/components/app/graphique-flux";
 import { BanniereOptimisation } from "@/components/biens/banniere-optimisation";
+import { StrategiesFoyer } from "@/components/foyer/strategies-foyer";
+import { Users } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Tableau de bord — Mes biens",
@@ -65,10 +72,22 @@ function CarteKpi({
 
 export default async function PageTableauDeBord() {
   const supabase = await createClient();
-  const [{ data }, { data: profilData }] = await Promise.all([
-    supabase.from("biens").select("*").order("created_at", { ascending: true }),
-    supabase.from("profils").select("*").maybeSingle(),
-  ]);
+  const [{ data }, { data: profilData }, { data: reglesFoyer }] =
+    await Promise.all([
+      supabase
+        .from("biens")
+        .select("*")
+        .order("created_at", { ascending: true }),
+      supabase.from("profils").select("*").maybeSingle(),
+      supabase
+        .from("regles_fiscales")
+        .select(
+          "type_bien, slug, titre, resume, source_label, source_url, ordre, niveau"
+        )
+        .eq("annee", ANNEE_FISCALE)
+        .eq("type_bien", "foyer")
+        .order("ordre"),
+    ]);
 
   const biens = (data ?? []) as Bien[];
   const profil = (profilData ?? null) as Profil | null;
@@ -83,16 +102,17 @@ export default async function PageTableauDeBord() {
           Ajoutez votre premier bien
         </h1>
         <p className="mx-auto mt-3 max-w-md text-muted-foreground">
-          Renseignez votre parking étape par étape : acquisition, financement,
-          loyer, charges. Chaque champ est expliqué, et rien n&apos;est
-          obligatoire d&apos;un coup, vous pourrez compléter plus tard.
+          Renseignez votre bien étape par étape, parking, garage, box ou
+          appartement : acquisition, financement, loyer, charges. Chaque champ
+          est expliqué, et rien n&apos;est obligatoire d&apos;un coup, vous
+          pourrez compléter plus tard.
         </p>
         <Link
           href="/app/biens/nouveau"
           className="mt-8 inline-flex h-11 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-transform hover:scale-105"
         >
           <Plus className="h-4 w-4" />
-          Ajouter mon parking
+          Ajouter mon premier bien
         </Link>
       </div>
     );
@@ -151,6 +171,19 @@ export default async function PageTableauDeBord() {
   // bien par bien : c'est cette vue qui reflète l'impôt réellement dû.
   const foncier = consoliderFoncier({ biens, profil });
 
+  // Stratégies patrimoniales du foyer (P-C) : évaluées seulement si le profil
+  // du foyer est renseigné, sinon on invite à le compléter (aucune stratégie
+  // à moitié évaluée).
+  const profilRenseigne = profilFoyerRenseigne(profil);
+  const strategies = profilRenseigne
+    ? evaluerStrategies({
+        biens,
+        profil,
+        consolidation: foncier,
+        regles: (reglesFoyer ?? []) as RegleFiscale[],
+      })
+    : [];
+
   const pct = (v: number | null) => (v != null ? formatPourcent(v) : "—");
 
   return (
@@ -208,8 +241,8 @@ export default async function PageTableauDeBord() {
           <BanniereOptimisation
             titre={
               meilleureReco.c.gagnant === "reel"
-                ? `Passez au régime réel — ${meilleureReco.bien.nom ?? "votre parking"}`
-                : `Revenez au micro-foncier — ${meilleureReco.bien.nom ?? "votre parking"}`
+                ? `Passez au régime réel — ${meilleureReco.bien.nom ?? "votre bien"}`
+                : `Revenez au micro-foncier — ${meilleureReco.bien.nom ?? "votre bien"}`
             }
             detail={
               meilleureReco.c.economieAnnuelle != null
@@ -321,6 +354,35 @@ export default async function PageTableauDeBord() {
               ? "Le micro-foncier reste possible (moins de 15 000 € de loyers)."
               : "Au-delà de 15 000 € de loyers fonciers, le régime réel est obligatoire."}
           </p>
+        </div>
+      )}
+
+      {/* Stratégies du foyer (P-C) : profil renseigné → moteur ; sinon invite */}
+      {profilRenseigne ? (
+        <StrategiesFoyer items={strategies} lienProfil="/app/foyer" />
+      ) : (
+        <div className="mt-8 rounded-xl border border-dashed border-secondary/25 bg-secondary/5 p-5">
+          <div className="flex items-center gap-2">
+            <span className="rounded-md bg-secondary/15 p-1.5 text-secondary">
+              <Users className="h-4 w-4" />
+            </span>
+            <h2 className="text-sm font-semibold">Stratégies du foyer</h2>
+          </div>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+            Renseignez le profil de votre foyer (5 minutes, tout est
+            facultatif) : famille, âge, projets, façon de gérer. L&apos;app
+            évalue alors les stratégies patrimoniales adaptées à votre
+            situation, transmission, démembrement, PER, location d&apos;une
+            pièce, chacune chiffrée quand vos données le permettent, avec ses
+            conditions et ses sources.
+          </p>
+          <Link
+            href="/app/foyer"
+            className="mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition-transform hover:scale-105"
+          >
+            <Users className="h-4 w-4" />
+            Compléter le profil du foyer
+          </Link>
         </div>
       )}
 

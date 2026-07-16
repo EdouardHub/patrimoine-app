@@ -29,7 +29,7 @@ export function FormulaireAuth({ mode, suivant }: FormulaireAuthProps) {
         <p className="mt-1.5 text-sm text-muted-foreground">
           {estConnexion
             ? "Retrouvez vos biens et leur suivi fiscal."
-            : "Gratuit. Ajoutez votre premier parking en quelques minutes."}
+            : "Ajoutez votre premier bien : parking, garage, box ou appartement."}
         </p>
 
         <form action={soumettre} className="mt-7 space-y-5">
@@ -104,6 +104,15 @@ export function FormulaireAuth({ mode, suivant }: FormulaireAuthProps) {
               className="rounded-lg border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-sm text-red-400"
             >
               {etat.erreur}
+            </p>
+          )}
+
+          {etat.info && (
+            <p
+              role="status"
+              className="rounded-lg border border-secondary/30 bg-secondary/10 px-3.5 py-2.5 text-sm text-secondary"
+            >
+              {etat.info}
             </p>
           )}
 

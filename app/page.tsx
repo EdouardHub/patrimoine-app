@@ -53,7 +53,7 @@ export default function Home() {
               href="/simulateur"
               className="rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-transform hover:scale-105"
             >
-              Simuler mon parking
+              Ouvrir le simulateur
             </Link>
             <Link
               href="#fonctionnalites"
@@ -152,17 +152,17 @@ export default function Home() {
                   <div className="rounded-xl border border-border bg-card p-4">
                     <div className="flex items-start justify-between">
                       <span className="text-xs text-muted-foreground">
-                        Économie possible
+                        Écart micro / réel
                       </span>
                       <span className="rounded-md bg-secondary/10 p-1.5 text-secondary">
                         <PiggyBank className="h-3.5 w-3.5" />
                       </span>
                     </div>
                     <div className="mt-2 text-2xl font-bold tabular-nums">
-                      +190 €/an
+                      190 €/an
                     </div>
                     <div className="mt-1 text-xs text-secondary">
-                      1 optimisation à activer
+                      1 levier détecté sur ce bien
                     </div>
                   </div>
 
@@ -235,13 +235,13 @@ export default function Home() {
                   <ListChecks className="h-6 w-6" />
                 </span>
                 <h3 className="mt-5 text-lg font-semibold">
-                  Checklist exhaustive
+                  Checklist des leviers
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  Toutes les optimisations applicables à votre bien, vérifiées
-                  une par une : régime d&apos;imposition, TVA, plus-value,
+                  Les leviers fiscaux de votre type de bien, évalués un par un
+                  sur vos montants : régime d&apos;imposition, TVA, plus-value,
                   charges déductibles. Chaque point renvoie à sa source
-                  officielle.
+                  officielle, y compris ceux qui ne s&apos;appliquent pas.
                 </p>
               </div>
 
@@ -265,9 +265,9 @@ export default function Home() {
                 </span>
                 <h3 className="mt-5 text-lg font-semibold">Simulation</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  Achat d&apos;un nouveau parking, revente, changement de
-                  régime : projetez chaque décision avant de la prendre,
-                  chiffres à l&apos;appui.
+                  Achat d&apos;un bien, revente, changement de régime :
+                  projetez chaque décision avant de la prendre, hypothèses
+                  affichées et chiffres à l&apos;appui.
                 </p>
               </div>
             </div>

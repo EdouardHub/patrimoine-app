@@ -182,12 +182,31 @@ export function SimulateurAchat() {
   const bien = bienFictif(s);
   const meuble = s.type === "meuble";
   const tmi = s.tmi === "" ? null : Number(s.tmi);
+  // Profil minimal du simulateur public : seuls la TMI compte ici, le reste
+  // (profil foyer enrichi 0009) est neutre.
   const profil = {
     user_id: "simulation",
     tmi,
     revenus_fonciers_foyer: null,
     patrimoine_immo_total: null,
     mode_avance: false,
+    situation_familiale: null,
+    annee_naissance: null,
+    annee_naissance_conjoint: null,
+    enfants: [],
+    revenu_imposable_foyer: null,
+    rp_statut: null,
+    rp_piece_libre: false,
+    rp_zone_idf: null,
+    rp_piece_surface_m2: null,
+    projet_vendre: false,
+    projet_acheter: false,
+    projet_demenager: false,
+    projet_transmettre: false,
+    projet_retraite: false,
+    ambition: null,
+    temps_disponible: null,
+    tolerance_engagement: null,
     created_at: "",
     updated_at: "",
   };
@@ -283,7 +302,7 @@ export function SimulateurAchat() {
         <LigneResultat
           libelle="Rentabilité nette après impôts"
           valeur={rentaNetteNette != null ? formatPourcent(rentaNetteNette) : "—"}
-          detail="le chiffre qui compte vraiment"
+          detail="après charges, crédit et fiscalité"
           fort
         />
       </div>
@@ -468,9 +487,9 @@ export function SimulateurAchat() {
             <div className="mt-3 flex-1">{resultats}</div>
             <div className="mt-5 rounded-xl border border-secondary/20 bg-secondary/5 p-4">
               <p className="text-sm">
-                Créez un compte gratuit pour suivre ce {s.type} dans le
-                temps : comparateur micro / réel détaillé, checklist complète
-                des leviers d&apos;optimisation, simulation de revente.
+                Un compte (gratuit) permet de suivre ce {s.type} dans le
+                temps : comparateur micro / réel détaillé, checklist des
+                leviers, simulation de revente.
               </p>
               <Link
                 href="/inscription"

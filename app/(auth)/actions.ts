@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 
 export interface EtatAuth {
   erreur: string | null;
+  /** Message neutre (pas une erreur), ex. confirmation e-mail requise. */
+  info?: string | null;
 }
 
 const EMAIL_VALIDE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -56,7 +58,7 @@ export async function sInscrire(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email,
     password: motDePasse,
   });
@@ -73,6 +75,15 @@ export async function sInscrire(
     return {
       erreur:
         "Création du compte impossible pour le moment. Réessayez dans un instant.",
+    };
+  }
+
+  // Confirmation e-mail activée côté Supabase : signUp ne crée pas de
+  // session. Rediriger vers /app éjecterait vers /connexion — on explique.
+  if (!data.session) {
+    return {
+      erreur: null,
+      info: `Compte créé. Vérifiez votre boîte ${email} et cliquez sur le lien de confirmation, puis connectez-vous.`,
     };
   }
 

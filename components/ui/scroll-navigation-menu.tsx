@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   motion,
   AnimatePresence,
@@ -9,13 +9,25 @@ import {
   useMotionValueEvent,
   type Variants,
 } from "framer-motion";
-import { Menu, X, Home, Calculator, BookOpen, LogIn } from "lucide-react";
+import {
+  Menu,
+  X,
+  Home,
+  Calculator,
+  BookOpen,
+  LogIn,
+  LayoutDashboard,
+} from "lucide-react";
 import Link from "next/link";
+import { createClient } from "@/lib/supabase/client";
 
 /*
   Composant 21st.dev "scroll-navigation-menu" (spaceboydavey), adapté :
   items français, wordmark provisoire, CTA, contenu de démo retiré.
   Navbar complète en haut de page, hamburger flottant après 100px de scroll.
+  Le slot d'authentification lit la session côté client (la landing reste
+  statique) : tant que l'état est inconnu, il n'affiche rien pour éviter le
+  flash du mauvais bouton.
 */
 
 interface MenuItem {
@@ -96,12 +108,26 @@ export const ScrollNavbar: React.FC<ScrollNavbarProps> = ({
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [hoveredItem, setHoveredItem] = useState<number | null>(null);
+  // null = état de session inconnu (premier rendu) : slot auth vide.
+  const [connecte, setConnecte] = useState<boolean | null>(null);
 
   const { scrollY } = useScroll();
 
   useMotionValueEvent(scrollY, "change", (latest) => {
     setIsScrolled(latest > 100);
   });
+
+  useEffect(() => {
+    const supabase = createClient();
+    // onAuthStateChange émet la session courante dès l'abonnement
+    // (INITIAL_SESSION), puis chaque connexion/déconnexion.
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setConnecte(session != null);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
 
   const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
 
@@ -168,18 +194,30 @@ export const ScrollNavbar: React.FC<ScrollNavbarProps> = ({
 
             {/* CTA desktop + bouton menu mobile */}
             <div className="flex items-center gap-3">
-              <Link
-                href="/connexion"
-                className="hidden rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground md:inline-flex"
-              >
-                Se connecter
-              </Link>
-              <Link
-                href="/inscription"
-                className="hidden rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-transform hover:scale-105 md:inline-flex"
-              >
-                Commencer
-              </Link>
+              {connecte === true && (
+                <Link
+                  href="/app"
+                  className="hidden rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-transform hover:scale-105 md:inline-flex"
+                >
+                  Mon espace
+                </Link>
+              )}
+              {connecte === false && (
+                <>
+                  <Link
+                    href="/connexion"
+                    className="hidden rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground md:inline-flex"
+                  >
+                    Se connecter
+                  </Link>
+                  <Link
+                    href="/inscription"
+                    className="hidden rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-transform hover:scale-105 md:inline-flex"
+                  >
+                    Commencer
+                  </Link>
+                </>
+              )}
               <div className="md:hidden">
                 <motion.button
                   onClick={toggleMenu}
@@ -252,16 +290,29 @@ export const ScrollNavbar: React.FC<ScrollNavbarProps> = ({
                   <X className="h-5 w-5" />
                 </motion.button>
 
-                {/* Items (+ connexion dans le menu flottant) */}
+                {/* Items (+ espace ou connexion selon la session) */}
                 <div className="mt-8 space-y-4">
                   {[
                     ...menuItems,
-                    {
-                      id: 100,
-                      title: "Se connecter",
-                      url: "/connexion",
-                      icon: <LogIn className="h-5 w-5" />,
-                    },
+                    ...(connecte === true
+                      ? [
+                          {
+                            id: 100,
+                            title: "Mon espace",
+                            url: "/app",
+                            icon: <LayoutDashboard className="h-5 w-5" />,
+                          },
+                        ]
+                      : connecte === false
+                        ? [
+                            {
+                              id: 100,
+                              title: "Se connecter",
+                              url: "/connexion",
+                              icon: <LogIn className="h-5 w-5" />,
+                            },
+                          ]
+                        : []),
                   ].map((item) => (
                     <motion.div
                       key={item.id}

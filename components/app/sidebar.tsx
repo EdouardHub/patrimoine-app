@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   Building2,
+  Users,
   Calculator,
   BookOpen,
   Plus,
@@ -14,10 +15,13 @@ import {
 import { seDeconnecter } from "@/app/(auth)/actions";
 
 const NAVIGATION = [
-  { titre: "Tableau de bord", url: "/app", icone: LayoutDashboard, exact: true },
-  { titre: "Mes biens", url: "/app/biens", icone: Building2, exact: false },
-  { titre: "Simulateur", url: "/simulateur", icone: Calculator, exact: true },
-  { titre: "Guides", url: "/guides", icone: BookOpen, exact: false },
+  { titre: "Tableau de bord", url: "/app", icone: LayoutDashboard, exact: true, mobile: true },
+  { titre: "Mes biens", url: "/app/biens", icone: Building2, exact: false, mobile: true },
+  { titre: "Mon foyer", url: "/app/foyer", icone: Users, exact: true, mobile: true },
+  // Simulateur : desktop seulement (aussi accessible depuis la nav publique),
+  // pour garder la barre mobile à 5 entrées.
+  { titre: "Simulateur", url: "/simulateur", icone: Calculator, exact: true, mobile: false },
+  { titre: "Guides", url: "/guides", icone: BookOpen, exact: false, mobile: true },
 ];
 
 function LienNav({
@@ -110,7 +114,7 @@ export function Sidebar({ email }: { email: string }) {
       </header>
 
       <nav className="fixed right-0 bottom-0 left-0 z-40 flex items-stretch justify-around border-t border-border bg-background/95 px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] backdrop-blur-md md:hidden">
-        {NAVIGATION.map((item) => (
+        {NAVIGATION.filter((item) => item.mobile).map((item) => (
           <LienNav key={item.url} item={item} actif={estActif(item)} compact />
         ))}
         <Link
