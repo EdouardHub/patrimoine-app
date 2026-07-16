@@ -24,6 +24,9 @@
 .DS_Store
 *.pem
 
+# sources design (originaux avant normalisation, gardés en local, hors déploiement)
+/design-sources
+
 # debug
 npm-debug.log*
 yarn-debug.log*

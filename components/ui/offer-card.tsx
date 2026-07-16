@@ -1,58 +1,28 @@
 "use client";
 
 import * as React from "react";
-import { cva, type VariantProps } from "class-variance-authority";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /*
-  Carte visuelle "offer card" (composant 21st.dev éponyme, adapté) :
-  image 3D flottante au centre, contenu épinglé en bas à gauche, survol qui
-  soulève la carte et zoome l'image. Adaptations à ce projet :
-  - les images viennent de public/ (Fluent Emoji 3D, licence MIT), jamais
-    d'un CDN tiers ;
-  - un mode sélection en plus du mode lien :
-    onSelect fourni → <button role="radio"> (choix dans un formulaire)
-    href fourni     → carte-lien plein cadre (navigation)
-    sinon           → carte statique ;
-  - état sélectionné dans le langage ambré de la DA (même focus que les
-    champs de formulaire) + pastille de coche ;
-  - reduced-motion respecté, focus clavier visible.
+  Carte de choix orientée image : grande image en haut (elle occupe la majorité
+  de la carte), titre + description dans une bande dessous, SANS recouvrement.
+  Les visuels sont hétérogènes (icônes 3D à fond transparent pour le
+  stationnement, rendus paysage à fond gris pour les logements), d'où `imageFit` :
+  - "contain" : icône entière, centrée sur un fond discret (parking, garage, box) ;
+  - "cover"   : le rendu remplit la zone bord à bord (appartement, meublé).
+  Modes : onSelect → <button role="radio"> ; href → carte-lien ; sinon statique.
+  Sélection en ambré (même langage que les champs de formulaire), focus clavier
+  visible, `prefers-reduced-motion` respecté.
 */
 
-const carteVariants = cva(
-  "group relative flex h-full w-full flex-col justify-end overflow-hidden rounded-xl border bg-card p-5 text-left transition-all duration-300 ease-in-out motion-reduce:transition-none",
-  {
-    variants: {
-      variant: {
-        default:
-          "cursor-pointer hover:-translate-y-1 hover:scale-[1.02] hover:shadow-lg hover:shadow-black/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:hover:translate-y-0 motion-reduce:hover:scale-100",
-        faded: "",
-      },
-      selected: {
-        true: "border-[rgba(245,158,11,0.55)] bg-[rgba(245,158,11,0.05)] shadow-[0_0_0_3px_rgba(245,158,11,0.10)]",
-        false: "border-border",
-      },
-    },
-    compoundVariants: [
-      { variant: "default", selected: false, class: "hover:border-white/20" },
-    ],
-    defaultVariants: { variant: "default", selected: false },
-  }
-);
-
-export interface OfferCardProps extends VariantProps<typeof carteVariants> {
-  /** Titre de la carte (ex. type de bien). */
+export interface OfferCardProps {
   title: string;
-  /** Texte descriptif court sous le titre. */
   description: string;
-  /** Image flottante (PNG transparent servi depuis public/). */
   imageSrc?: string;
-  /** Illustration alternative (icône, SVG…) si pas d'image. */
-  illustration?: React.ReactNode;
-  /** Mode lien : la carte entière navigue vers cette URL. */
+  imageFit?: "cover" | "contain";
+  selected?: boolean;
   href?: string;
-  /** Mode sélection : la carte devient un bouton radio. */
   onSelect?: () => void;
   className?: string;
 }
@@ -61,56 +31,48 @@ function ContenuCarte({
   title,
   description,
   imageSrc,
-  illustration,
+  imageFit = "cover",
   selected,
   interactif,
 }: Pick<
   OfferCardProps,
-  "title" | "description" | "imageSrc" | "illustration" | "selected"
+  "title" | "description" | "imageSrc" | "imageFit" | "selected"
 > & { interactif: boolean }) {
   return (
     <>
-      {selected ? (
-        <span
-          aria-hidden="true"
-          className="absolute right-3 top-3 z-30 flex h-5 w-5 items-center justify-center rounded-full bg-secondary text-secondary-foreground"
-        >
-          <Check className="h-3 w-3" strokeWidth={3} />
-        </span>
-      ) : null}
-
-      {/* Image flottante, centrée dans la carte, derrière le texte */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 z-0 flex items-center justify-center"
-      >
+      {/* Zone image : haut de la carte, pleine largeur */}
+      <div className="relative h-44 w-full shrink-0 overflow-hidden bg-[radial-gradient(120%_100%_at_50%_0%,rgba(255,255,255,0.07),transparent_70%)]">
+        {imageSrc ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={imageSrc}
+            alt=""
+            className={cn(
+              "h-full w-full transition-transform duration-500 ease-in-out motion-reduce:transition-none",
+              imageFit === "contain" ? "object-contain p-3" : "object-cover",
+              interactif && "group-hover:scale-[1.06]"
+            )}
+          />
+        ) : null}
+        {/* Fondu vers la bande texte : unifie fonds clairs (rendus) et sombres (icônes) */}
         <div
-          className={cn(
-            "transition-transform duration-500 ease-in-out motion-reduce:transition-none",
-            interactif && "group-hover:scale-110"
-          )}
-        >
-          {imageSrc ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={imageSrc}
-              alt=""
-              width={256}
-              height={256}
-              className="h-36 w-36 object-contain sm:h-40 sm:w-40"
-            />
-          ) : (
-            illustration
-          )}
-        </div>
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-card to-transparent"
+        />
+        {selected ? (
+          <span
+            aria-hidden="true"
+            className="absolute right-3 top-3 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-secondary text-secondary-foreground shadow-md"
+          >
+            <Check className="h-3.5 w-3.5" strokeWidth={3} />
+          </span>
+        ) : null}
       </div>
 
-      {/* Contenu épinglé en bas à gauche */}
-      <div className="relative z-20 mt-24 sm:mt-28">
-        <h3 className="text-base font-semibold text-card-foreground sm:text-lg">
-          {title}
-        </h3>
-        <p className="mt-1 text-sm font-medium leading-snug text-foreground/90">
+      {/* Bande texte, sous l'image */}
+      <div className="flex flex-1 flex-col justify-start p-4">
+        <h3 className="text-base font-semibold text-card-foreground">{title}</h3>
+        <p className="mt-1 text-sm leading-snug text-muted-foreground">
           {description}
         </p>
       </div>
@@ -120,24 +82,34 @@ function ContenuCarte({
 
 export function OfferCard({
   className,
-  variant,
-  selected,
+  selected = false,
   title,
   description,
   imageSrc,
-  illustration,
+  imageFit,
   href,
   onSelect,
 }: OfferCardProps) {
-  const classes = cn(carteVariants({ variant, selected }), className);
+  const interactif = Boolean(onSelect || href);
+  const classes = cn(
+    "group relative flex h-full w-full flex-col overflow-hidden rounded-2xl border bg-card text-left transition-all duration-300 ease-in-out motion-reduce:transition-none",
+    selected
+      ? "border-[rgba(245,158,11,0.55)] shadow-[0_0_0_3px_rgba(245,158,11,0.10)]"
+      : "border-border",
+    interactif &&
+      "cursor-pointer hover:-translate-y-1 hover:shadow-lg hover:shadow-black/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:hover:translate-y-0",
+    interactif && !selected && "hover:border-white/20",
+    className
+  );
+
   const contenu = (
     <ContenuCarte
       title={title}
       description={description}
       imageSrc={imageSrc}
-      illustration={illustration}
+      imageFit={imageFit}
       selected={selected}
-      interactif={Boolean(onSelect || href)}
+      interactif={interactif}
     />
   );
 
@@ -146,7 +118,7 @@ export function OfferCard({
       <button
         type="button"
         role="radio"
-        aria-checked={Boolean(selected)}
+        aria-checked={selected}
         onClick={onSelect}
         className={classes}
       >

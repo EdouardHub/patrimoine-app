@@ -46,36 +46,44 @@ const CARTES_TYPE: {
   titre: string;
   description: string;
   image: string;
+  // "contain" pour les icônes 3D à fond transparent, "cover" pour les rendus
+  // paysage à fond intégré (logements).
+  imageFit: "cover" | "contain";
 }[] = [
   {
     id: "parking",
     titre: "Parking",
     description: "Place de stationnement, couverte ou non.",
     image: "/types/parking.png",
+    imageFit: "contain",
   },
   {
     id: "garage",
     titre: "Garage",
     description: "Local fermé attenant ou indépendant.",
     image: "/types/garage.png",
+    imageFit: "contain",
   },
   {
     id: "box",
     titre: "Box",
     description: "Local fermé en sous-sol ou en batterie.",
     image: "/types/box.png",
+    imageFit: "contain",
   },
   {
     id: "appartement",
     titre: "Appartement",
     description: "Logement loué vide (nu).",
     image: "/types/appartement.png",
+    imageFit: "cover",
   },
   {
     id: "meuble",
     titre: "Logement meublé",
     description: "Loué meublé (LMNP, régime BIC).",
-    image: "/types/appartement.png",
+    image: "/types/meuble.png",
+    imageFit: "cover",
   },
 ];
 
@@ -623,7 +631,7 @@ export function WizardParking({
             role="radiogroup"
             ariaLabel="Type de bien"
           >
-            {CARTES_TYPE.map(({ id, titre, description, image }) => {
+            {CARTES_TYPE.map(({ id, titre, description, image, imageFit }) => {
               const estMeuble = id === "meuble";
               const selected = estMeuble
                 ? d.type === "appartement" && d.location_meublee
@@ -635,6 +643,7 @@ export function WizardParking({
                   title={titre}
                   description={description}
                   imageSrc={image}
+                  imageFit={imageFit}
                   selected={selected}
                   onSelect={() => {
                     if (estMeuble) {
@@ -645,28 +654,28 @@ export function WizardParking({
                       maj("location_meublee", false);
                     }
                   }}
-                  className="h-56 w-48 shrink-0 snap-start"
+                  className="h-72 w-60 shrink-0 snap-start"
                 />
               );
             })}
 
-            {/* Carte roadmap : types à venir (faded, non cliquable) */}
-            <div className="relative flex h-56 w-48 shrink-0 snap-start flex-col justify-end overflow-hidden rounded-xl border border-dashed border-border bg-card p-5">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 z-0 flex items-center justify-center opacity-60"
-              >
+            {/* Carte roadmap : types à venir (faded, non cliquable). Même
+               structure image-en-haut que les cartes de type. */}
+            <div className="relative flex h-72 w-60 shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-dashed border-border bg-card opacity-80">
+              <div className="relative h-44 w-full shrink-0 overflow-hidden bg-[radial-gradient(120%_100%_at_50%_0%,rgba(255,255,255,0.05),transparent_70%)]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/types/avenir.png"
                   alt=""
-                  width={256}
-                  height={256}
-                  className="h-36 w-36 object-contain sm:h-40 sm:w-40"
+                  className="h-full w-full object-contain p-6 opacity-70 grayscale"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-card to-transparent"
                 />
               </div>
-              <div className="relative z-20 mt-24 sm:mt-28">
-                <div className="flex items-center gap-1.5 text-base font-semibold text-muted-foreground sm:text-lg">
+              <div className="flex flex-1 flex-col justify-start p-4">
+                <div className="flex items-center gap-1.5 text-base font-semibold text-muted-foreground">
                   Bientôt
                   <ArrowRight className="h-4 w-4" />
                 </div>

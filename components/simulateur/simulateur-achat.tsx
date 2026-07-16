@@ -4,38 +4,43 @@ import * as React from "react";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import type { Bien, TypeBien } from "@/lib/types";
+import type { Bien, TypeLocationMeublee } from "@/lib/types";
 import { parseMontant, formatEuros, formatPourcent } from "@/lib/format";
 import { comparerRegimes } from "@/lib/moteur/comparateur";
 import { comparerBic } from "@/lib/moteur/comparateur-bic";
-
-// Le simulateur ajoute un choix synthétique "meuble" (= appartement loué meublé).
-type TypeSaisie = TypeBien | "meuble";
-const LIBELLE_TYPE: Record<TypeSaisie, string> = {
-  parking: "Parking",
-  garage: "Garage",
-  box: "Box",
-  appartement: "Appartement",
-  meuble: "Meublé",
-};
 import {
   Champ,
   ChampMontant,
   ChoixOuiNon,
+  SelecteurCartes,
 } from "@/components/biens/champs";
+import { CourbeCashFlow } from "@/components/simulateur/courbe-cashflow";
 
 /*
-  Simulateur public d'achat de parking : sans compte, calcul immédiat dans le
-  navigateur (le même moteur que l'app, rien n'est envoyé à un serveur).
-  Résultat : rentabilité brute, nette, et nette après impôts selon le régime
-  le plus avantageux.
+  Simulateur public : sans compte, calcul immédiat dans le navigateur (le même
+  moteur que l'app, rien n'est envoyé à un serveur).
+
+  Trois familles, parce que la fiscalité ne distingue que ces trois cas :
+  - stationnement (parking, garage, box) : revenus fonciers, mêmes règles ;
+  - appartement loué nu : revenus fonciers + déficit foncier ;
+  - meublé (LMNP) : BIC, micro-BIC vs réel avec amortissements.
+  Afficher plus de trois onglets qui donnent le même écran serait un faux choix.
 */
 
+type Famille = "stationnement" | "appartement" | "meuble";
+
+const FAMILLES: { id: Famille; libelle: string }[] = [
+  { id: "stationnement", libelle: "Parking, garage ou box" },
+  { id: "appartement", libelle: "Appartement loué nu" },
+  { id: "meuble", libelle: "Meublé (LMNP)" },
+];
+
 interface Saisie {
-  type: TypeSaisie;
+  famille: Famille;
   prix: string;
   frais_notaire: string;
   loyer: string;
+  surface: string; // appartement (nu ou meublé)
   taxe_fonciere: string;
   charges_copro: string;
   assurance_pno: string;
@@ -44,13 +49,17 @@ interface Saisie {
   credit_taux: string;
   credit_duree: string;
   tmi: string;
+  // meublé (LMNP)
+  valeur_mobilier: string;
+  type_meuble: TypeLocationMeublee;
 }
 
 const DEFAUTS: Saisie = {
-  type: "parking",
+  famille: "stationnement",
   prix: "",
   frais_notaire: "",
   loyer: "",
+  surface: "",
   taxe_fonciere: "",
   charges_copro: "",
   assurance_pno: "",
@@ -59,6 +68,15 @@ const DEFAUTS: Saisie = {
   credit_taux: "",
   credit_duree: "",
   tmi: "0.3",
+  valeur_mobilier: "",
+  type_meuble: "longue_duree",
+};
+
+/** Placeholders adaptés à la famille (un logement n'a pas les mêmes ordres de grandeur qu'un box). */
+const PLACEHOLDERS: Record<Famille, { prix: string; notaire: string; loyer: string }> = {
+  stationnement: { prix: "12 000", notaire: "1 800", loyer: "85" },
+  appartement: { prix: "150 000", notaire: "11 000", loyer: "650" },
+  meuble: { prix: "150 000", notaire: "11 000", loyer: "700" },
 };
 
 function n(s: string): number | null {
@@ -68,7 +86,8 @@ function n(s: string): number | null {
 
 /** Bien fictif pour alimenter le moteur avec la saisie du simulateur. */
 function bienFictif(s: Saisie): Bien {
-  const meuble = s.type === "meuble";
+  const meuble = s.famille === "meuble";
+  const estLogement = s.famille === "appartement" || meuble;
   const montantCredit = n(s.credit_montant);
   const taux = n(s.credit_taux);
   const dureeAnnees = n(s.credit_duree);
@@ -87,7 +106,7 @@ function bienFictif(s: Saisie): Bien {
   return {
     id: "simulation",
     user_id: "simulation",
-    type: s.type === "meuble" ? "appartement" : s.type,
+    type: estLogement ? "appartement" : "parking",
     usage_principal: "stationnement",
     nom: "Simulation",
     adresse: null,
@@ -121,15 +140,15 @@ function bienFictif(s: Saisie): Bien {
     assurance_pno_annuelle: n(s.assurance_pno),
     travaux_annuels: null,
     frais_gestion_annuels: null,
-    surface_m2: null,
+    surface_m2: estLogement ? n(s.surface) : null,
     classe_dpe: null,
     zone_encadrement: false,
     dispositif_fiscal: "aucun",
     location_meublee: meuble,
     assurance_gli_annuelle: null,
     travaux_renovation_energetique: null,
-    type_location_meublee: meuble ? "longue_duree" : null,
-    valeur_mobilier: null,
+    type_location_meublee: meuble ? s.type_meuble : null,
+    valeur_mobilier: meuble ? n(s.valeur_mobilier) : null,
     part_terrain_pct: null,
     created_at: "",
     updated_at: "",
@@ -180,9 +199,11 @@ export function SimulateurAchat() {
   const pret = prix != null && prix > 0 && loyer != null && loyer > 0;
 
   const bien = bienFictif(s);
-  const meuble = s.type === "meuble";
+  const meuble = s.famille === "meuble";
+  const estLogement = s.famille === "appartement" || meuble;
+  const ph = PLACEHOLDERS[s.famille];
   const tmi = s.tmi === "" ? null : Number(s.tmi);
-  // Profil minimal du simulateur public : seuls la TMI compte ici, le reste
+  // Profil minimal du simulateur public : seule la TMI compte ici, le reste
   // (profil foyer enrichi 0009) est neutre.
   const profil = {
     user_id: "simulation",
@@ -220,15 +241,24 @@ export function SimulateurAchat() {
       (n(s.charges_copro) ?? 0) +
       (n(s.assurance_pno) ?? 0);
     const mensualite = bien.credit_mensualite ?? 0;
-    const cashFlowMensuel = loyer! - chargesAn / 12 - mensualite;
 
     const rentaBrute = cout > 0 ? (loyersAn / cout) * 100 : null;
     const rentaNette = cout > 0 ? ((loyersAn - chargesAn) / cout) * 100 : null;
 
-    // Régime : foncier (parking/garage/box/appartement nu) ou BIC (meublé).
+    // Cash-flow : deux phases quand il y a un crédit à durée connue. La
+    // mensualité disparaît une fois le crédit soldé, le cash-flow monte.
+    const cfPendant = loyer! - chargesAn / 12 - mensualite;
+    const cfApres = loyer! - chargesAn / 12;
+    const dureeAnnees = n(s.credit_duree);
+    const aCredit =
+      s.credit && mensualite > 0 && dureeAnnees != null && dureeAnnees > 0;
+
+    // Régime : foncier (stationnement / appartement nu) ou BIC (meublé).
     let impotOptimal: number | null;
     let regimeConseille: string;
     let detailRegime: string;
+    let deficitEconomieIR: number | null = null;
+    let deficitTotal: number | null = null;
     if (meuble) {
       const cb = comparerBic({ bien, profil });
       const coutMicro =
@@ -262,6 +292,10 @@ export function SimulateurAchat() {
         c.gagnant === "reel"
           ? "vos charges dépassent l'abattement de 30 %"
           : "l'abattement de 30 % dépasse vos charges";
+      if (c.deficit) {
+        deficitEconomieIR = c.deficit.economieIR;
+        deficitTotal = c.deficit.total;
+      }
     }
     const rentaNetteNette =
       impotOptimal != null && cout > 0
@@ -269,43 +303,102 @@ export function SimulateurAchat() {
         : null;
 
     resultats = (
-      <div className="divide-y divide-border">
-        <LigneResultat
-          libelle="Rentabilité brute"
-          valeur={rentaBrute != null ? formatPourcent(rentaBrute) : "—"}
-          detail="loyers / coût d'acquisition"
-        />
-        <LigneResultat
-          libelle="Rentabilité nette de charges"
-          valeur={rentaNette != null ? formatPourcent(rentaNette) : "—"}
-        />
-        <LigneResultat
-          libelle="Cash-flow mensuel"
-          valeur={formatEuros(cashFlowMensuel, { signe: true })}
-          detail={s.credit ? "après charges et mensualité" : "après charges"}
-          negatif={cashFlowMensuel < 0}
-        />
-        <LigneResultat
-          libelle="Régime conseillé"
-          valeur={regimeConseille}
-          detail={detailRegime}
-        />
-        <LigneResultat
-          libelle={`Impôt annuel estimé (${regimeConseille})`}
-          valeur={impotOptimal != null ? formatEuros(impotOptimal) : "—"}
-          detail={
-            tmi != null
-              ? `TMI ${Math.round(tmi * 100)} % + prélèvements sociaux 17,2 %`
-              : "sélectionnez votre TMI pour l'estimation"
-          }
-        />
-        <LigneResultat
-          libelle="Rentabilité nette après impôts"
-          valeur={rentaNetteNette != null ? formatPourcent(rentaNetteNette) : "—"}
-          detail="après charges, crédit et fiscalité"
-          fort
-        />
-      </div>
+      <>
+        <div className="divide-y divide-border">
+          <LigneResultat
+            libelle="Rentabilité brute"
+            valeur={rentaBrute != null ? formatPourcent(rentaBrute) : "—"}
+            detail="loyers / coût d'acquisition"
+          />
+          <LigneResultat
+            libelle="Rentabilité nette de charges"
+            valeur={rentaNette != null ? formatPourcent(rentaNette) : "—"}
+          />
+          {aCredit ? (
+            <>
+              <LigneResultat
+                libelle="Cash-flow — pendant le crédit"
+                valeur={formatEuros(cfPendant, { signe: true })}
+                detail="loyer, après charges et mensualité"
+                negatif={cfPendant < 0}
+              />
+              <LigneResultat
+                libelle={`Cash-flow — crédit remboursé (dans ${Math.round(
+                  dureeAnnees!
+                )} ans)`}
+                valeur={formatEuros(cfApres, { signe: true })}
+                detail="la mensualité disparaît, en euros d'aujourd'hui"
+                negatif={cfApres < 0}
+              />
+            </>
+          ) : (
+            <LigneResultat
+              libelle="Cash-flow mensuel"
+              valeur={formatEuros(cfPendant, { signe: true })}
+              detail={s.credit ? "après charges et mensualité" : "après charges"}
+              negatif={cfPendant < 0}
+            />
+          )}
+          <LigneResultat
+            libelle="Régime conseillé"
+            valeur={regimeConseille}
+            detail={detailRegime}
+          />
+          <LigneResultat
+            libelle={`Impôt annuel estimé (${regimeConseille})`}
+            valeur={impotOptimal != null ? formatEuros(impotOptimal) : "—"}
+            detail={
+              tmi != null
+                ? `TMI ${Math.round(tmi * 100)} % + prélèvements sociaux 17,2 %`
+                : "sélectionnez votre TMI pour l'estimation"
+            }
+          />
+          {!meuble && deficitTotal != null && deficitTotal > 0 && (
+            <LigneResultat
+              libelle="Déficit foncier"
+              valeur={
+                deficitEconomieIR != null
+                  ? `−${formatEuros(deficitEconomieIR)}`
+                  : formatEuros(deficitTotal)
+              }
+              detail={
+                deficitEconomieIR != null
+                  ? "économie d'impôt, imputable sur votre revenu global"
+                  : "imputable sur le revenu global, renseignez la TMI pour chiffrer"
+              }
+            />
+          )}
+          <LigneResultat
+            libelle="Rentabilité nette après impôts"
+            valeur={rentaNetteNette != null ? formatPourcent(rentaNetteNette) : "—"}
+            detail="après charges, crédit et fiscalité"
+            fort
+          />
+        </div>
+
+        {aCredit && (
+          <div className="mt-5 rounded-xl border border-border bg-[#0f0f0f] p-4">
+            <div className="flex items-baseline justify-between gap-3">
+              <h3 className="text-sm font-semibold">Cash-flow dans le temps</h3>
+              <span className="text-xs text-emerald-400">
+                {formatEuros(cfPendant, { signe: true })} →{" "}
+                {formatEuros(cfApres, { signe: true })}/mois
+              </span>
+            </div>
+            <div className="mt-3">
+              <CourbeCashFlow
+                pendant={cfPendant}
+                apres={cfApres}
+                dureeAnnees={dureeAnnees!}
+              />
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              En euros d&apos;aujourd&apos;hui, hors revalorisation des loyers et
+              des charges. Le seul évènement projeté est la fin du crédit.
+            </p>
+          </div>
+        )}
+      </>
     );
   }
 
@@ -320,77 +413,118 @@ export function SimulateurAchat() {
             role="radiogroup"
             aria-label="Type de bien"
           >
-            {(
-              ["parking", "garage", "box", "appartement", "meuble"] as const
-            ).map((t) => (
+            {FAMILLES.map((f) => (
               <button
-                key={t}
+                key={f.id}
                 type="button"
                 role="radio"
-                aria-checked={s.type === t}
-                onClick={() => maj("type", t)}
+                aria-checked={s.famille === f.id}
+                onClick={() => maj("famille", f.id)}
                 className={`h-9 rounded-full border px-4 text-sm transition-colors ${
-                  s.type === t
+                  s.famille === f.id
                     ? "border-white/30 bg-white/10 font-medium text-foreground"
                     : "border-border text-muted-foreground hover:text-foreground"
                 }`}
               >
-                {LIBELLE_TYPE[t]}
+                {f.libelle}
               </button>
             ))}
           </div>
+          {s.famille === "stationnement" && (
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Parking, garage et box suivent les mêmes règles fiscales (revenus
+              fonciers) : une seule famille, un seul calcul.
+            </p>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <Champ id="sim-prix" label="Prix d'achat">
               <ChampMontant
                 id="sim-prix"
                 valeur={s.prix}
                 onChange={(v) => maj("prix", v)}
-                placeholder={
-                  s.type === "parking"
-                    ? "12 000"
-                    : s.type === "appartement"
-                      ? "150 000"
-                      : "22 000"
-                }
+                placeholder={ph.prix}
               />
             </Champ>
             <Champ
               id="sim-notaire"
               label="Frais de notaire"
               aide={
-                s.type === "appartement"
+                estLogement
                   ? "Environ 7 à 8 % du prix dans l'ancien."
-                  : `Souvent 8 à 20 % du prix sur un ${s.type} ancien.`
+                  : "Souvent 8 à 20 % du prix sur un bien de stationnement ancien."
               }
             >
               <ChampMontant
                 id="sim-notaire"
                 valeur={s.frais_notaire}
                 onChange={(v) => maj("frais_notaire", v)}
-                placeholder={
-                  s.type === "parking"
-                    ? "1 800"
-                    : s.type === "appartement"
-                      ? "11 000"
-                      : "2 500"
-                }
+                placeholder={ph.notaire}
               />
             </Champ>
           </div>
+          {estLogement && (
+            <Champ
+              id="sim-surface"
+              label="Surface"
+              aide="Facultatif. Sert à situer le loyer au m²."
+            >
+              <ChampMontant
+                id="sim-surface"
+                valeur={s.surface}
+                onChange={(v) => maj("surface", v)}
+                suffixe="m²"
+                placeholder="45"
+              />
+            </Champ>
+          )}
           <Champ id="sim-loyer" label="Loyer mensuel espéré">
             <ChampMontant
               id="sim-loyer"
               valeur={s.loyer}
               onChange={(v) => maj("loyer", v)}
-              placeholder={
-                s.type === "parking"
-                  ? "85"
-                  : s.type === "appartement"
-                    ? "650"
-                    : "130"
-              }
+              placeholder={ph.loyer}
             />
           </Champ>
+          {meuble && (
+            <>
+              <Champ
+                id="sim-mobilier"
+                label="Valeur du mobilier"
+                aide="Facultatif. Meubles, électroménager, literie : ils s'amortissent au régime réel (~7 ans) et réduisent l'impôt."
+              >
+                <ChampMontant
+                  id="sim-mobilier"
+                  valeur={s.valeur_mobilier}
+                  onChange={(v) => maj("valeur_mobilier", v)}
+                  placeholder="15 000"
+                />
+              </Champ>
+              <Champ id="sim-type-meuble" label="Type de location meublée">
+                <SelecteurCartes
+                  valeur={s.type_meuble}
+                  onChange={(v) => maj("type_meuble", v)}
+                  ariaLabel="Type de location meublée"
+                  options={[
+                    {
+                      v: "longue_duree",
+                      titre: "Longue durée",
+                      description: "Résidence du locataire (77 700 €, 50 %).",
+                    },
+                    {
+                      v: "tourisme_classe",
+                      titre: "Tourisme classé",
+                      description: "Meublé classé (77 700 €, 50 %).",
+                    },
+                    {
+                      v: "tourisme_non_classe",
+                      titre: "Tourisme non classé",
+                      description: "Courte durée non classé (15 000 €, 30 %).",
+                    },
+                  ]}
+                />
+              </Champ>
+            </>
+          )}
           <div className="grid grid-cols-3 gap-3">
             <Champ id="sim-tf" label="Taxe foncière">
               <ChampMontant
@@ -487,9 +621,9 @@ export function SimulateurAchat() {
             <div className="mt-3 flex-1">{resultats}</div>
             <div className="mt-5 rounded-xl border border-secondary/20 bg-secondary/5 p-4">
               <p className="text-sm">
-                Un compte (gratuit) permet de suivre ce {s.type} dans le
-                temps : comparateur micro / réel détaillé, checklist des
-                leviers, simulation de revente.
+                Un compte permet de suivre ce bien dans le temps : comparateur
+                micro / réel détaillé, checklist des leviers, simulation de
+                revente.
               </p>
               <Link
                 href="/inscription"
