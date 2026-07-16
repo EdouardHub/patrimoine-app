@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+/*
+  DA verrouillée (02/07/2026, affinée 03/07) :
+  gris neutres purs en couches (réf. template fincash : #0a0a0a / #141414 / #1f1f1f),
+  aucune teinte bleue, chiffres en blanc/gris, UN SEUL accent (ambre) réservé
+  aux moments "optimisation". CTA blanc. Glow ambré du héro conservé.
+  Tokens façon shadcn pour compatibilité avec les composants 21st.dev/Magic.
+*/
+:root {
+  --background: #0a0a0a;
+  --foreground: #fafafa;
+  --card: #141414;
+  --card-foreground: #fafafa;
+  --muted: #1e1e1e;
+  --muted-foreground: #a3a3a3;
+  --primary: #fafafa;
+  --primary-foreground: #0a0a0c;
+  --secondary: #f59e0b;
+  --secondary-foreground: #0a0a0c;
+  --accent: #f59e0b;
+  --accent-foreground: #0a0a0c;
+  --success: #34d399;
+  --destructive: #ef4444;
+  --border: rgba(255, 255, 255, 0.08);
+  --input: rgba(255, 255, 255, 0.1);
+  --ring: #f59e0b;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+/* Champ de formulaire standard (auth, wizard) : 44px de haut, focus ambré discret */
+@layer components {
+  .champ-input {
+    height: 2.75rem;
+    width: 100%;
+    border-radius: 0.5rem;
+    border: 1px solid var(--input);
+    background: #0f0f0f;
+    padding: 0 0.875rem;
+    font-size: 0.9375rem;
+    color: var(--foreground);
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    color-scheme: dark;
+  }
+  .champ-input::placeholder {
+    color: #52525c;
+  }
+  .champ-input:focus {
+    border-color: rgba(245, 158, 11, 0.5);
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.12);
+  }
+}
+
+::selection {
+  background: rgba(245, 158, 11, 0.35);
+}

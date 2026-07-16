@@ -1,0 +1,88 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+export interface EtatAuth {
+  erreur: string | null;
+}
+
+const EMAIL_VALIDE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export async function seConnecter(
+  _precedent: EtatAuth,
+  formData: FormData
+): Promise<EtatAuth> {
+  const email = String(formData.get("email") ?? "").trim();
+  const motDePasse = String(formData.get("mot_de_passe") ?? "");
+  const suivant = String(formData.get("suivant") ?? "");
+
+  if (!email || !motDePasse) {
+    return { erreur: "Renseignez votre e-mail et votre mot de passe." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword({
+    email,
+    password: motDePasse,
+  });
+
+  if (error) {
+    if (error.code === "invalid_credentials") {
+      return { erreur: "E-mail ou mot de passe incorrect." };
+    }
+    return {
+      erreur: "Connexion impossible pour le moment. Réessayez dans un instant.",
+    };
+  }
+
+  revalidatePath("/", "layout");
+  redirect(suivant.startsWith("/app") ? suivant : "/app");
+}
+
+export async function sInscrire(
+  _precedent: EtatAuth,
+  formData: FormData
+): Promise<EtatAuth> {
+  const email = String(formData.get("email") ?? "").trim();
+  const motDePasse = String(formData.get("mot_de_passe") ?? "");
+
+  if (!EMAIL_VALIDE.test(email)) {
+    return { erreur: "Cette adresse e-mail ne semble pas valide." };
+  }
+  if (motDePasse.length < 8) {
+    return { erreur: "Le mot de passe doit contenir au moins 8 caractères." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signUp({
+    email,
+    password: motDePasse,
+  });
+
+  if (error) {
+    if (error.code === "user_already_exists") {
+      return {
+        erreur: "Un compte existe déjà avec cet e-mail. Connectez-vous.",
+      };
+    }
+    if (error.code === "weak_password") {
+      return { erreur: "Ce mot de passe est trop simple. Allongez-le." };
+    }
+    return {
+      erreur:
+        "Création du compte impossible pour le moment. Réessayez dans un instant.",
+    };
+  }
+
+  revalidatePath("/", "layout");
+  redirect("/app");
+}
+
+export async function seDeconnecter() {
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  revalidatePath("/", "layout");
+  redirect("/connexion");
+}
