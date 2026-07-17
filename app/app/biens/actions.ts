@@ -346,5 +346,5 @@ export async function supprimerBien(formData: FormData) {
   await supabase.from("biens").delete().eq("id", id);
 
   revalidatePath("/app", "layout");
-  redirect("/app/biens");
+  redirect("/app/biens?toast=bien-supprime");
 }

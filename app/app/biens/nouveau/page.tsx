@@ -4,7 +4,7 @@ import type { Profil } from "@/lib/types";
 import { WizardParking } from "@/components/biens/wizard-parking";
 
 export const metadata: Metadata = {
-  title: "Ajouter un parking — Mes biens",
+  title: "Ajouter un bien — Mes biens",
 };
 
 export default async function PageNouveauBien() {

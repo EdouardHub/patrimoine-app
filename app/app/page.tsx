@@ -22,6 +22,7 @@ import {
   cashFlowMensuel,
 } from "@/lib/calculs";
 import { formatEuros, formatPourcent } from "@/lib/format";
+import { libelleType } from "@/lib/moteur/famille";
 import { GraphiqueFlux, type FluxBien } from "@/components/app/graphique-flux";
 
 export const metadata: Metadata = {
@@ -235,7 +236,7 @@ export default async function PageTableauDeBord() {
             Voir les fiches
           </Link>
         </div>
-        <div className="overflow-x-auto p-2 pt-4">
+        <div className="hidden overflow-x-auto p-2 pt-4 md:block">
           <table className="w-full min-w-[42rem] text-sm">
             <thead>
               <tr className="text-left text-xs text-muted-foreground">
@@ -263,7 +264,7 @@ export default async function PageTableauDeBord() {
                         href={`/app/biens/${b.id}`}
                         className="font-medium text-foreground group-hover:underline group-hover:underline-offset-4"
                       >
-                        {b.nom ?? "Parking sans nom"}
+                        {b.nom ?? `${libelleType(b.type)} sans nom`}
                       </Link>
                       {b.ville && (
                         <span className="ml-2 text-xs text-muted-foreground">
@@ -301,6 +302,46 @@ export default async function PageTableauDeBord() {
               })}
             </tbody>
           </table>
+        </div>
+
+        {/* Version mobile : cartes empilées plutôt qu'un tableau qui déborde */}
+        <div className="divide-y divide-border md:hidden">
+          {biens.map((b) => {
+            const cf = cashFlowMensuel(b);
+            return (
+              <Link
+                key={b.id}
+                href={`/app/biens/${b.id}`}
+                className="flex items-center justify-between gap-3 p-4"
+              >
+                <div className="min-w-0">
+                  <div className="truncate font-medium text-foreground">
+                    {b.nom ?? `${libelleType(b.type)} sans nom`}
+                  </div>
+                  <div className="mt-0.5 text-xs text-muted-foreground">
+                    {b.regime_actuel === "micro" ? "Micro" : "Réel"}
+                    {b.ville ? ` · ${b.ville}` : ""}
+                    {" · "}
+                    {rentaBrute(b) != null
+                      ? `${formatPourcent(rentaBrute(b)!)} brut`
+                      : "renta —"}
+                  </div>
+                </div>
+                <div className="flex-none text-right">
+                  <div className="text-xs text-muted-foreground">
+                    Cash-flow/mois
+                  </div>
+                  <div
+                    className={`text-sm font-bold tabular-nums ${
+                      cf != null && cf < 0 ? "text-red-400" : ""
+                    }`}
+                  >
+                    {cf != null ? formatEuros(cf, { signe: true }) : "—"}
+                  </div>
+                </div>
+              </Link>
+            );
+          })}
         </div>
       </div>
 

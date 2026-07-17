@@ -485,7 +485,7 @@ export function WizardParking({
     startTransition(async () => {
       const resultat = await enregistrerBien(payload);
       if (resultat.ok) {
-        router.push(`/app/biens/${resultat.id}`);
+        router.push(`/app/biens/${resultat.id}?toast=bien-enregistre`);
       } else {
         setErreurServeur(resultat.erreur);
       }

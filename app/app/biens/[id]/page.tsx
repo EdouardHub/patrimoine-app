@@ -39,9 +39,23 @@ import { ComparateurRegimes } from "@/components/biens/comparateur-regimes";
 import { ComparateurBic } from "@/components/biens/comparateur-bic";
 import { ChecklistOptimisation } from "@/components/biens/checklist-optimisation";
 
-export const metadata: Metadata = {
-  title: "Fiche du bien — Mes biens",
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("biens")
+    .select("nom, type")
+    .eq("id", id)
+    .maybeSingle();
+  const nom =
+    data?.nom ??
+    (data ? `${libelleType(data.type as Bien["type"])} sans nom` : "Bien");
+  return { title: `${nom} — Mes biens` };
+}
 
 function Badge({ children }: { children: React.ReactNode }) {
   return (
