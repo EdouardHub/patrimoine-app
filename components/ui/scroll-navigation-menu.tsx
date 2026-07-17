@@ -197,7 +197,7 @@ export const ScrollNavbar: React.FC<ScrollNavbarProps> = ({
               {connecte === true && (
                 <Link
                   href="/app"
-                  className="hidden rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-transform hover:scale-105 md:inline-flex"
+                  className="hidden rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 md:inline-flex"
                 >
                   Mon espace
                 </Link>
@@ -212,7 +212,7 @@ export const ScrollNavbar: React.FC<ScrollNavbarProps> = ({
                   </Link>
                   <Link
                     href="/inscription"
-                    className="hidden rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-transform hover:scale-105 md:inline-flex"
+                    className="hidden rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 md:inline-flex"
                   >
                     Commencer
                   </Link>
@@ -247,11 +247,11 @@ export const ScrollNavbar: React.FC<ScrollNavbarProps> = ({
         <motion.button
           onClick={toggleMenu}
           aria-label="Ouvrir le menu"
-          className="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg"
+          className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg"
           variants={hamburgerVariants}
           animate={isScrolled ? "scrolled" : "normal"}
-          whileHover={{ scale: 1.1, rotate: 180 }}
-          whileTap={{ scale: 0.9 }}
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
         >
           <Menu className="h-6 w-6" />
         </motion.button>

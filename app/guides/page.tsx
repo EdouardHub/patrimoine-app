@@ -1,6 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, SquareParking, Warehouse } from "lucide-react";
+import {
+  ArrowRight,
+  SquareParking,
+  Warehouse,
+  Building2,
+  Sofa,
+  BookOpen,
+} from "lucide-react";
 import { ScrollNavbar } from "@/components/ui/scroll-navigation-menu";
 import { Footer } from "@/components/ui/footer";
 import { CATEGORIES, guidesDeCategorie } from "@/lib/guides/contenu";
@@ -15,6 +22,8 @@ export const metadata: Metadata = {
 const ICONES: Record<string, React.ReactNode> = {
   parking: <SquareParking className="h-5 w-5" />,
   "garage-box": <Warehouse className="h-5 w-5" />,
+  appartement: <Building2 className="h-5 w-5" />,
+  meuble: <Sofa className="h-5 w-5" />,
 };
 
 export default function PageGuides() {
@@ -42,7 +51,7 @@ export default function PageGuides() {
                   className="group flex flex-col rounded-2xl border border-border bg-card p-6 transition-colors hover:border-white/20"
                 >
                   <span className="inline-flex w-fit rounded-lg bg-white/5 p-2.5 text-zinc-400">
-                    {ICONES[categorie.slug]}
+                    {ICONES[categorie.slug] ?? <BookOpen className="h-5 w-5" />}
                   </span>
                   <h2 className="mt-4 text-xl font-semibold group-hover:text-white">
                     {categorie.nom}

@@ -71,12 +71,12 @@ function CarteRegime({
         <h3 className="text-sm font-semibold">{nom}</h3>
         <span className="flex gap-1.5">
           {actuel && (
-            <span className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground">
+            <span className="rounded-md border border-border px-2 py-0.5 text-[11px] text-muted-foreground">
               Votre régime
             </span>
           )}
           {gagnant && (
-            <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-medium">
+            <span className="rounded-md bg-white/10 px-2 py-0.5 text-[11px] font-medium">
               Le plus avantageux
             </span>
           )}

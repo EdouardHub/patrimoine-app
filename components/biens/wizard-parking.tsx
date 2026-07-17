@@ -4,7 +4,7 @@ import * as React from "react";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Loader2, Wand2 } from "lucide-react";
+import { ArrowLeft, Loader2, Wand2 } from "lucide-react";
 import type {
   Bien,
   Profil,
@@ -33,8 +33,7 @@ import {
   SelecteurCartes,
   NoteFiscale,
 } from "./champs";
-import { OfferCard } from "@/components/ui/offer-card";
-import { CarrouselCartes } from "@/components/ui/carrousel-cartes";
+import { CoverflowTypes } from "./coverflow-types";
 
 // Cartes du choix de type. Les images 3D viennent de public/types (Fluent
 // Emoji, MIT, cf. LICENCE.md à côté). Le meublé n'est pas un type physique :
@@ -544,14 +543,14 @@ export function WizardParking({
         <button
           type="button"
           onClick={retour}
-          className="h-11 rounded-full border border-border px-5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          className="h-11 rounded-lg border border-border px-5 text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
           Retour
         </button>
       ) : (
         <Link
           href={modeEdition ? `/app/biens/${bien!.id}` : "/app/biens"}
-          className="flex h-11 items-center rounded-full border border-border px-5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          className="flex h-11 items-center rounded-lg border border-border px-5 text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
           Annuler
         </Link>
@@ -560,7 +559,7 @@ export function WizardParking({
         type="button"
         onClick={continuer}
         disabled={enCours}
-        className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-transform hover:scale-[1.02] disabled:scale-100 disabled:opacity-60"
+        className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-6 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-100 disabled:opacity-60"
       >
         {enCours && <Loader2 className="h-4 w-4 animate-spin" />}
         {etape < ETAPES.length - 1
@@ -623,68 +622,30 @@ export function WizardParking({
             {ETAPES[etape].description}
           </p>
 
-          {/* Carrousel de cartes : flèches précédent/suivant + fondus aux
-             bords pour circuler de type en type (le swipe et le clavier
-             restent dispos). Absorbe les prochains types sans changer d'UI. */}
-          <CarrouselCartes
-            className="mt-6"
-            role="radiogroup"
-            ariaLabel="Type de bien"
-          >
-            {CARTES_TYPE.map(({ id, titre, description, image, imageFit }) => {
-              const estMeuble = id === "meuble";
-              const selected = estMeuble
-                ? d.type === "appartement" && d.location_meublee
-                : d.type === id &&
-                  !(id === "appartement" && d.location_meublee);
-              return (
-                <OfferCard
-                  key={id}
-                  title={titre}
-                  description={description}
-                  imageSrc={image}
-                  imageFit={imageFit}
-                  selected={selected}
-                  onSelect={() => {
-                    if (estMeuble) {
-                      maj("type", "appartement");
-                      maj("location_meublee", true);
-                    } else {
-                      maj("type", id as TypeBien);
-                      maj("location_meublee", false);
-                    }
-                  }}
-                  className="h-72 w-60 shrink-0 snap-start"
-                />
-              );
-            })}
-
-            {/* Carte roadmap : types à venir (faded, non cliquable). Même
-               structure image-en-haut que les cartes de type. */}
-            <div className="relative flex h-72 w-60 shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-dashed border-border bg-card opacity-80">
-              <div className="relative h-44 w-full shrink-0 overflow-hidden bg-[radial-gradient(120%_100%_at_50%_0%,rgba(255,255,255,0.05),transparent_70%)]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/types/avenir.png"
-                  alt=""
-                  className="h-full w-full object-contain p-6 opacity-70 grayscale"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-card to-transparent"
-                />
-              </div>
-              <div className="flex flex-1 flex-col justify-start p-4">
-                <div className="flex items-center gap-1.5 text-base font-semibold text-muted-foreground">
-                  Bientôt
-                  <ArrowRight className="h-4 w-4" />
-                </div>
-                <p className="mt-1 text-sm leading-snug text-muted-foreground">
-                  Cave, local commercial, terrain…
-                </p>
-              </div>
-            </div>
-          </CarrouselCartes>
+          {/* Coverflow : le type choisi net au centre, ses deux voisins
+             floutés aux bords. Naviguer recentre et sélectionne. */}
+          <div className="mt-8">
+            <CoverflowTypes
+              items={CARTES_TYPE}
+              selectedId={
+                d.type === "appartement" && d.location_meublee
+                  ? "meuble"
+                  : d.type
+              }
+              onSelect={(id) => {
+                if (id === "meuble") {
+                  maj("type", "appartement");
+                  maj("location_meublee", true);
+                } else {
+                  maj("type", id as TypeBien);
+                  maj("location_meublee", false);
+                }
+              }}
+            />
+            <p className="mt-6 text-center text-xs text-muted-foreground">
+              D&apos;autres types bientôt : cave, local commercial, terrain…
+            </p>
+          </div>
 
           {navigation}
         </div>

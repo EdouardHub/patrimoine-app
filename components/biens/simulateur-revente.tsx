@@ -286,7 +286,7 @@ export function SimulateurRevente({
             type="button"
             onClick={sauvegarder}
             disabled={enCours || sauvegardee}
-            className="mt-5 inline-flex h-10 items-center gap-2 rounded-full border border-border px-4 text-sm text-muted-foreground transition-colors hover:text-foreground disabled:opacity-60"
+            className="mt-5 inline-flex h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm text-muted-foreground transition-colors hover:text-foreground disabled:opacity-60"
           >
             {enCours ? (
               <Loader2 className="h-4 w-4 animate-spin" />

@@ -12,7 +12,7 @@ function BoutonConfirmation() {
     <button
       type="submit"
       disabled={pending}
-      className="inline-flex h-10 items-center gap-2 rounded-full bg-destructive px-4 text-sm font-semibold text-white transition-colors hover:bg-red-600 disabled:opacity-60"
+      className="inline-flex h-10 items-center gap-2 rounded-lg bg-destructive px-4 text-sm font-semibold text-white transition-colors hover:bg-red-600 disabled:opacity-60"
     >
       {pending && <Loader2 className="h-4 w-4 animate-spin" />}
       Supprimer définitivement
@@ -29,7 +29,7 @@ export function BoutonSupprimer({ bienId }: { bienId: string }) {
       <button
         type="button"
         onClick={() => setConfirmation(true)}
-        className="inline-flex h-10 items-center gap-2 rounded-full border border-border px-4 text-sm text-muted-foreground transition-colors hover:border-destructive/40 hover:text-red-400"
+        className="inline-flex h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm text-muted-foreground transition-colors hover:border-destructive/40 hover:text-red-400"
       >
         <Trash2 className="h-4 w-4" />
         Supprimer
@@ -49,7 +49,7 @@ export function BoutonSupprimer({ bienId }: { bienId: string }) {
       <button
         type="button"
         onClick={() => setConfirmation(false)}
-        className="h-10 rounded-full border border-border px-4 text-sm text-muted-foreground transition-colors hover:text-foreground"
+        className="h-10 rounded-lg border border-border px-4 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         Annuler
       </button>

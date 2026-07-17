@@ -28,11 +28,11 @@ export function CarteBien({ bien }: { bien: Bien }) {
         </span>
         <span className="flex flex-wrap justify-end gap-1.5">
           {!bien.actuellement_loue && (
-            <span className="rounded-full border border-border px-2.5 py-0.5 text-xs text-muted-foreground">
+            <span className="rounded-md border border-border px-2.5 py-0.5 text-xs text-muted-foreground">
               Vacant
             </span>
           )}
-          <span className="rounded-full border border-border px-2.5 py-0.5 text-xs text-muted-foreground">
+          <span className="rounded-md border border-border px-2.5 py-0.5 text-xs text-muted-foreground">
             {bien.regime_actuel === "micro" ? "Micro-foncier" : "Régime réel"}
           </span>
         </span>

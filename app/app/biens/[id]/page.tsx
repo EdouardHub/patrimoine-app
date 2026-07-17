@@ -45,7 +45,7 @@ export const metadata: Metadata = {
 
 function Badge({ children }: { children: React.ReactNode }) {
   return (
-    <span className="rounded-full border border-border px-2.5 py-0.5 text-xs text-muted-foreground">
+    <span className="rounded-md border border-border px-2.5 py-0.5 text-xs text-muted-foreground">
       {children}
     </span>
   );
@@ -230,7 +230,7 @@ export default async function PageFicheBien({
             </Badge>
             {bien.classe_dpe && (
               <span
-                className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                className={`rounded-md border px-2.5 py-0.5 text-xs font-medium ${
                   bien.classe_dpe === "F" || bien.classe_dpe === "G"
                     ? "border-red-500/30 bg-red-500/10 text-red-400"
                     : "border-border text-muted-foreground"
@@ -273,14 +273,14 @@ export default async function PageFicheBien({
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={`/app/biens/${bien.id}/simulations`}
-            className="inline-flex h-10 items-center gap-2 rounded-full border border-border px-4 text-sm text-muted-foreground transition-colors hover:text-foreground"
+            className="inline-flex h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm text-muted-foreground transition-colors hover:text-foreground"
           >
             <Calculator className="h-4 w-4" />
             Simuler
           </Link>
           <Link
             href={`/app/biens/${bien.id}/modifier`}
-            className="inline-flex h-10 items-center gap-2 rounded-full border border-border px-4 text-sm text-muted-foreground transition-colors hover:text-foreground"
+            className="inline-flex h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm text-muted-foreground transition-colors hover:text-foreground"
           >
             <Pencil className="h-4 w-4" />
             Modifier

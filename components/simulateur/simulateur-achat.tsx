@@ -420,7 +420,7 @@ export function SimulateurAchat() {
                 role="radio"
                 aria-checked={s.famille === f.id}
                 onClick={() => maj("famille", f.id)}
-                className={`h-9 rounded-full border px-4 text-sm transition-colors ${
+                className={`h-9 rounded-lg border px-4 text-sm transition-colors ${
                   s.famille === f.id
                     ? "border-white/30 bg-white/10 font-medium text-foreground"
                     : "border-border text-muted-foreground hover:text-foreground"
@@ -627,7 +627,7 @@ export function SimulateurAchat() {
               </p>
               <Link
                 href="/inscription"
-                className="mt-3 inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition-transform hover:scale-105"
+                className="mt-3 inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
               >
                 Créer mon compte
                 <ArrowRight className="h-4 w-4" />

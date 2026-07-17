@@ -6,6 +6,8 @@ import {
   Wallet,
   TrendingUp,
   Landmark,
+  PieChart,
+  ArrowRight,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import type { Bien } from "@/lib/types";
@@ -20,18 +22,7 @@ import {
   cashFlowMensuel,
 } from "@/lib/calculs";
 import { formatEuros, formatPourcent } from "@/lib/format";
-import type { Profil } from "@/lib/types";
-import { comparerRegimes, ANNEE_FISCALE } from "@/lib/moteur/comparateur";
-import { consoliderFoncier } from "@/lib/moteur/foyer";
-import type { RegleFiscale } from "@/lib/moteur/checklist";
-import {
-  evaluerStrategies,
-  profilFoyerRenseigne,
-} from "@/lib/moteur/strategies";
 import { GraphiqueFlux, type FluxBien } from "@/components/app/graphique-flux";
-import { BanniereOptimisation } from "@/components/biens/banniere-optimisation";
-import { StrategiesFoyer } from "@/components/foyer/strategies-foyer";
-import { Users } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Tableau de bord — Mes biens",
@@ -72,25 +63,12 @@ function CarteKpi({
 
 export default async function PageTableauDeBord() {
   const supabase = await createClient();
-  const [{ data }, { data: profilData }, { data: reglesFoyer }] =
-    await Promise.all([
-      supabase
-        .from("biens")
-        .select("*")
-        .order("created_at", { ascending: true }),
-      supabase.from("profils").select("*").maybeSingle(),
-      supabase
-        .from("regles_fiscales")
-        .select(
-          "type_bien, slug, titre, resume, source_label, source_url, ordre, niveau"
-        )
-        .eq("annee", ANNEE_FISCALE)
-        .eq("type_bien", "foyer")
-        .order("ordre"),
-    ]);
+  const { data } = await supabase
+    .from("biens")
+    .select("*")
+    .order("created_at", { ascending: true });
 
   const biens = (data ?? []) as Bien[];
-  const profil = (profilData ?? null) as Profil | null;
 
   if (biens.length === 0) {
     return (
@@ -109,11 +87,19 @@ export default async function PageTableauDeBord() {
         </p>
         <Link
           href="/app/biens/nouveau"
-          className="mt-8 inline-flex h-11 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-transform hover:scale-105"
+          className="mt-8 inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-6 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
         >
           <Plus className="h-4 w-4" />
           Ajouter mon premier bien
         </Link>
+        <div className="mt-4">
+          <Link
+            href="/app/fiscal"
+            className="text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground"
+          >
+            Ou explorez l&apos;optimisation fiscale de votre foyer
+          </Link>
+        </div>
       </div>
     );
   }
@@ -154,36 +140,6 @@ export default async function PageTableauDeBord() {
   }));
   const aDesFlux = fluxParBien.some((f) => f.loyers > 0 || f.sorties > 0);
 
-  // Meilleure optimisation détectée par le moteur (bannière)
-  const recos = biens
-    .map((b) => ({
-      bien: b,
-      c: comparerRegimes({ bien: b, profil, biensParking: biens }),
-    }))
-    .filter(({ c }) => c.applicable && !c.dejaOptimal)
-    .sort(
-      (a, b) => (b.c.economieAnnuelle ?? 0) - (a.c.economieAnnuelle ?? 0)
-    );
-  const meilleureReco = recos[0] ?? null;
-
-  // Résultat foncier consolidé du foyer (compensation inter-biens, plafond
-  // déficit appliqué une seule fois). Le résultat foncier est global, pas
-  // bien par bien : c'est cette vue qui reflète l'impôt réellement dû.
-  const foncier = consoliderFoncier({ biens, profil });
-
-  // Stratégies patrimoniales du foyer (P-C) : évaluées seulement si le profil
-  // du foyer est renseigné, sinon on invite à le compléter (aucune stratégie
-  // à moitié évaluée).
-  const profilRenseigne = profilFoyerRenseigne(profil);
-  const strategies = profilRenseigne
-    ? evaluerStrategies({
-        biens,
-        profil,
-        consolidation: foncier,
-        regles: (reglesFoyer ?? []) as RegleFiscale[],
-      })
-    : [];
-
   const pct = (v: number | null) => (v != null ? formatPourcent(v) : "—");
 
   return (
@@ -199,7 +155,7 @@ export default async function PageTableauDeBord() {
         </div>
         <Link
           href="/app/biens/nouveau"
-          className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition-transform hover:scale-105"
+          className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
         >
           <Plus className="h-4 w-4" />
           Ajouter un bien
@@ -235,156 +191,24 @@ export default async function PageTableauDeBord() {
         />
       </div>
 
-      {/* Meilleure optimisation détectée */}
-      {meilleureReco && (
-        <div className="mt-4">
-          <BanniereOptimisation
-            titre={
-              meilleureReco.c.gagnant === "reel"
-                ? `Passez au régime réel — ${meilleureReco.bien.nom ?? "votre bien"}`
-                : `Revenez au micro-foncier — ${meilleureReco.bien.nom ?? "votre bien"}`
-            }
-            detail={
-              meilleureReco.c.economieAnnuelle != null
-                ? "D'après vos montants, voir le détail du calcul sur la fiche du bien."
-                : "Un régime plus avantageux existe. Renseignez votre TMI pour le chiffrage."
-            }
-            montant={meilleureReco.c.economieAnnuelle}
-            href={`/app/biens/${meilleureReco.bien.id}#optimisation`}
-          />
-        </div>
-      )}
-
-      {/* Fiscalité foncière consolidée du foyer (P-A : compensation inter-biens) */}
-      {foncier.applicable && (
-        <div className="mt-8 rounded-xl border border-border bg-card p-5">
-          <div className="flex items-baseline justify-between gap-4">
-            <h2 className="text-sm font-semibold">Fiscalité foncière du foyer</h2>
-            <span className="text-xs text-muted-foreground">
-              {foncier.nbBiens} bien{foncier.nbBiens > 1 ? "s" : ""} nu
-              {foncier.nbBiens > 1 ? "s" : ""} loué
-              {foncier.nbBiens > 1 ? "s" : ""}, régime réel
-            </span>
-          </div>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Vos revenus fonciers sont imposés globalement, pas bien par bien.
-            Voici le résultat consolidé du foyer.
-          </p>
-
-          {foncier.deficit ? (
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              <div>
-                <div className="text-xs text-muted-foreground">
-                  Déficit foncier
-                </div>
-                <div className="mt-1 text-xl font-bold tabular-nums text-red-400">
-                  {formatEuros(foncier.deficit.total)}
-                </div>
-              </div>
-              <div>
-                <div className="text-xs text-muted-foreground">
-                  Imputable sur le revenu global
-                </div>
-                <div className="mt-1 text-xl font-bold tabular-nums">
-                  {formatEuros(foncier.deficit.imputableRevenuGlobal)}
-                </div>
-                <div className="mt-0.5 text-xs text-muted-foreground">
-                  {foncier.deficit.economieIR != null
-                    ? `~${formatEuros(foncier.deficit.economieIR)} d'impôt en moins`
-                    : "renseignez votre TMI pour le chiffrage"}
-                </div>
-              </div>
-              <div>
-                <div className="text-xs text-muted-foreground">
-                  Reportable (10 ans)
-                </div>
-                <div className="mt-1 text-xl font-bold tabular-nums">
-                  {formatEuros(foncier.deficit.reportable)}
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              <div>
-                <div className="text-xs text-muted-foreground">
-                  Résultat foncier net
-                </div>
-                <div className="mt-1 text-xl font-bold tabular-nums">
-                  {formatEuros(foncier.resultatNet)}
-                </div>
-              </div>
-              <div>
-                <div className="text-xs text-muted-foreground">
-                  Prélèvements sociaux (17,2 %)
-                </div>
-                <div className="mt-1 text-xl font-bold tabular-nums">
-                  {formatEuros(foncier.psReel)}
-                </div>
-              </div>
-              <div>
-                <div className="text-xs text-muted-foreground">
-                  Impôt sur le revenu
-                </div>
-                <div className="mt-1 text-xl font-bold tabular-nums">
-                  {foncier.irReel != null ? formatEuros(foncier.irReel) : "—"}
-                </div>
-                {foncier.irReel == null && (
-                  <div className="mt-0.5 text-xs text-muted-foreground">
-                    renseignez votre TMI
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {foncier.compensation && (
-            <p className="mt-4 rounded-lg bg-white/5 p-3 text-xs text-muted-foreground">
-              <span className="font-medium text-foreground">
-                Compensation inter-biens active.
-              </span>{" "}
-              Certains biens sont bénéficiaires, d&apos;autres déficitaires :
-              c&apos;est leur solde global qui est imposé. Un bien en déficit
-              réduit donc l&apos;impôt des autres.
-            </p>
-          )}
-
-          <p className="mt-3 text-xs text-muted-foreground">
-            Calcul au régime réel, sur les biens nus effectivement loués.{" "}
-            {foncier.microPossible
-              ? "Le micro-foncier reste possible (moins de 15 000 € de loyers)."
-              : "Au-delà de 15 000 € de loyers fonciers, le régime réel est obligatoire."}
+      {/* Accès à l'optimisation fiscale, détaillée sur sa page dédiée (le
+         tableau de bord reste centré sur la gestion pure). */}
+      <Link
+        href="/app/fiscal"
+        className="group mt-4 flex items-center gap-4 rounded-xl border border-border bg-card p-5 transition-colors hover:border-white/20"
+      >
+        <span className="flex h-10 w-10 flex-none items-center justify-center rounded-lg bg-secondary/15 text-secondary">
+          <PieChart className="h-5 w-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="text-sm font-semibold">Optimisation fiscale</div>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Régimes micro / réel, fiscalité foncière du foyer et stratégies
+            patrimoniales adaptées à votre situation.
           </p>
         </div>
-      )}
-
-      {/* Stratégies du foyer (P-C) : profil renseigné → moteur ; sinon invite */}
-      {profilRenseigne ? (
-        <StrategiesFoyer items={strategies} lienProfil="/app/foyer" />
-      ) : (
-        <div className="mt-8 rounded-xl border border-dashed border-secondary/25 bg-secondary/5 p-5">
-          <div className="flex items-center gap-2">
-            <span className="rounded-md bg-secondary/15 p-1.5 text-secondary">
-              <Users className="h-4 w-4" />
-            </span>
-            <h2 className="text-sm font-semibold">Stratégies du foyer</h2>
-          </div>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            Renseignez le profil de votre foyer (5 minutes, tout est
-            facultatif) : famille, âge, projets, façon de gérer. L&apos;app
-            évalue alors les stratégies patrimoniales adaptées à votre
-            situation, transmission, démembrement, PER, location d&apos;une
-            pièce, chacune chiffrée quand vos données le permettent, avec ses
-            conditions et ses sources.
-          </p>
-          <Link
-            href="/app/foyer"
-            className="mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition-transform hover:scale-105"
-          >
-            <Users className="h-4 w-4" />
-            Compléter le profil du foyer
-          </Link>
-        </div>
-      )}
+        <ArrowRight className="h-4 w-4 flex-none text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+      </Link>
 
       {/* Flux annuels par bien */}
       {aDesFlux && (

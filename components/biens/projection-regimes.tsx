@@ -88,7 +88,7 @@ export function ProjectionRegimes({
                 setHorizon(h);
                 setSauvegardee(false);
               }}
-              className={`h-9 rounded-full border px-4 text-sm transition-colors ${
+              className={`h-9 rounded-lg border px-4 text-sm transition-colors ${
                 horizon === h
                   ? "border-white/30 bg-white/10 font-medium text-foreground"
                   : "border-border text-muted-foreground hover:text-foreground"
@@ -119,7 +119,7 @@ export function ProjectionRegimes({
               <span className="text-sm font-medium">{r.nom}</span>
               <span className="flex gap-1.5">
                 {regimeActuel === r.cle && (
-                  <span className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground">
+                  <span className="rounded-md border border-border px-2 py-0.5 text-[11px] text-muted-foreground">
                     Actuel
                   </span>
                 )}
@@ -161,7 +161,7 @@ export function ProjectionRegimes({
         type="button"
         onClick={sauvegarder}
         disabled={enCours || sauvegardee}
-        className="mt-5 inline-flex h-10 items-center gap-2 rounded-full border border-border px-4 text-sm text-muted-foreground transition-colors hover:text-foreground disabled:opacity-60"
+        className="mt-5 inline-flex h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm text-muted-foreground transition-colors hover:text-foreground disabled:opacity-60"
       >
         {enCours ? (
           <Loader2 className="h-4 w-4 animate-spin" />

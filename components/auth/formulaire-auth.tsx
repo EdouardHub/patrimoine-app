@@ -119,7 +119,7 @@ export function FormulaireAuth({ mode, suivant }: FormulaireAuthProps) {
           <button
             type="submit"
             disabled={enCours}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-primary text-sm font-semibold text-primary-foreground transition-transform hover:scale-[1.02] disabled:scale-100 disabled:opacity-60"
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-100 disabled:opacity-60"
           >
             {enCours && <Loader2 className="h-4 w-4 animate-spin" />}
             {estConnexion ? "Se connecter" : "Créer mon compte"}

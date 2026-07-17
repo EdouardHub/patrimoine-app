@@ -419,7 +419,7 @@ export function FormulaireFoyer({ profil }: { profil: Profil | null }) {
                 onClick={() =>
                   setProjets((prev) => ({ ...prev, [p.cle]: !prev[p.cle] }))
                 }
-                className={`h-11 rounded-full border px-4 text-sm transition-colors ${
+                className={`h-11 rounded-lg border px-4 text-sm transition-colors ${
                   actif
                     ? "border-white/30 bg-white/10 font-medium text-foreground"
                     : "border-border text-muted-foreground hover:border-white/15 hover:text-foreground"
@@ -598,7 +598,7 @@ export function FormulaireFoyer({ profil }: { profil: Profil | null }) {
           type="button"
           onClick={soumettre}
           disabled={enCours}
-          className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-transform hover:scale-105 disabled:scale-100 disabled:opacity-60"
+          className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-6 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:scale-100 disabled:opacity-60"
         >
           {enCours && <Loader2 className="h-4 w-4 animate-spin" />}
           Enregistrer le profil

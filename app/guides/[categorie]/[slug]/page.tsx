@@ -116,7 +116,7 @@ export default async function PageGuide({
             </p>
             <Link
               href="/simulateur"
-              className="mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition-transform hover:scale-105"
+              className="mt-4 inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
             >
               <Calculator className="h-4 w-4" />
               Ouvrir le simulateur

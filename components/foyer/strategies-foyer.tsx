@@ -112,7 +112,7 @@ function CarteStrategie({ s }: { s: StrategieEvaluee }) {
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="font-medium text-foreground">{s.titre}</span>
             <span
-              className={`rounded-full border px-2 py-0.5 text-[11px] ${risque.classe}`}
+              className={`rounded-md border px-2 py-0.5 text-[11px] ${risque.classe}`}
             >
               {risque.libelle}
             </span>

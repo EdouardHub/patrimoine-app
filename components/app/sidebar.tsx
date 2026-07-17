@@ -6,9 +6,11 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   Building2,
+  PieChart,
   Users,
   Calculator,
   BookOpen,
+  Landmark,
   Plus,
   LogOut,
 } from "lucide-react";
@@ -17,9 +19,10 @@ import { seDeconnecter } from "@/app/(auth)/actions";
 const NAVIGATION = [
   { titre: "Tableau de bord", url: "/app", icone: LayoutDashboard, exact: true, mobile: true },
   { titre: "Mes biens", url: "/app/biens", icone: Building2, exact: false, mobile: true },
-  { titre: "Mon foyer", url: "/app/foyer", icone: Users, exact: true, mobile: true },
-  // Simulateur : desktop seulement (aussi accessible depuis la nav publique),
-  // pour garder la barre mobile à 5 entrées.
+  { titre: "Fiscal", url: "/app/fiscal", icone: PieChart, exact: true, mobile: true },
+  // Mon foyer et Simulateur : desktop seulement, pour garder la barre mobile
+  // à 5 entrées (foyer reste accessible depuis la page Fiscal).
+  { titre: "Mon foyer", url: "/app/foyer", icone: Users, exact: true, mobile: false },
   { titre: "Simulateur", url: "/simulateur", icone: Calculator, exact: true, mobile: false },
   { titre: "Guides", url: "/guides", icone: BookOpen, exact: false, mobile: true },
 ];
@@ -81,13 +84,15 @@ export function Sidebar({ email }: { email: string }) {
       {/* Sidebar desktop */}
       <aside className="sticky top-0 hidden h-dvh w-60 flex-none flex-col border-r border-border bg-[#0d0d0d] p-4 md:flex">
         <Link href="/app" className="mb-6 flex items-center gap-2.5 px-2">
-          <span className="inline-block h-6 w-6 rounded-md bg-secondary" />
+          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-secondary text-secondary-foreground">
+            <Landmark className="h-4 w-4" strokeWidth={2.5} />
+          </span>
           <span className="text-base font-bold tracking-tight">Mes biens</span>
         </Link>
 
         <Link
           href="/app/biens/nouveau"
-          className="mb-5 flex h-10 items-center justify-center gap-2 rounded-full bg-primary text-sm font-semibold text-primary-foreground transition-transform hover:scale-[1.02]"
+          className="mb-5 flex h-10 items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
         >
           <Plus className="h-4 w-4" />
           Ajouter un bien
@@ -107,7 +112,9 @@ export function Sidebar({ email }: { email: string }) {
       {/* Barre mobile : header + navigation en bas */}
       <header className="fixed top-0 right-0 left-0 z-40 flex h-14 items-center justify-between border-b border-border bg-background/90 px-4 backdrop-blur-md md:hidden">
         <Link href="/app" className="flex items-center gap-2">
-          <span className="inline-block h-5 w-5 rounded bg-secondary" />
+          <span className="flex h-6 w-6 items-center justify-center rounded bg-secondary text-secondary-foreground">
+            <Landmark className="h-3.5 w-3.5" strokeWidth={2.5} />
+          </span>
           <span className="text-sm font-bold">Mes biens</span>
         </Link>
         <BoutonDeconnexion email={email} />
