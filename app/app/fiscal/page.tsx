@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Plus, Users, FileText, ArrowRight } from "lucide-react";
+import { Plus, Users, FileText, ArrowRight, Lock } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import type { Bien, Profil } from "@/lib/types";
 import { formatEuros } from "@/lib/format";
-import { comparerRegimes, ANNEE_FISCALE } from "@/lib/moteur/comparateur";
+import { ANNEE_FISCALE } from "@/lib/moteur/comparateur";
 import { consoliderFoncier } from "@/lib/moteur/foyer";
 import type { RegleFiscale } from "@/lib/moteur/checklist";
 import {
   evaluerStrategies,
   profilFoyerRenseigne,
 } from "@/lib/moteur/strategies";
-import { BanniereOptimisation } from "@/components/biens/banniere-optimisation";
+import { construirePlanAction } from "@/lib/moteur/plan-action";
+import { estPremium } from "@/lib/premium";
+import { PlanAction } from "@/components/fiscal/plan-action";
 import { StrategiesFoyer } from "@/components/foyer/strategies-foyer";
 
 export const metadata: Metadata = {
@@ -20,7 +22,7 @@ export const metadata: Metadata = {
 
 export default async function PageFiscal() {
   const supabase = await createClient();
-  const [{ data }, { data: profilData }, { data: reglesFoyer }] =
+  const [{ data }, { data: profilData }, { data: reglesData }] =
     await Promise.all([
       supabase
         .from("biens")
@@ -33,22 +35,17 @@ export default async function PageFiscal() {
           "type_bien, slug, titre, resume, source_label, source_url, ordre, niveau"
         )
         .eq("annee", ANNEE_FISCALE)
-        .eq("type_bien", "foyer")
         .order("ordre"),
     ]);
 
   const biens = (data ?? []) as Bien[];
   const profil = (profilData ?? null) as Profil | null;
-
-  // Meilleure optimisation micro/réel détectée sur les biens.
-  const recos = biens
-    .map((b) => ({
-      bien: b,
-      c: comparerRegimes({ bien: b, profil, biensParking: biens }),
-    }))
-    .filter(({ c }) => c.applicable && !c.dejaOptimal)
-    .sort((a, b) => (b.c.economieAnnuelle ?? 0) - (a.c.economieAnnuelle ?? 0));
-  const meilleureReco = recos[0] ?? null;
+  const premium = estPremium(profil);
+  // Toutes les règles de l'année (tous types) : le plan d'action en a besoin
+  // pour évaluer la checklist de chaque bien ; le sous-ensemble « foyer » sert
+  // aux stratégies.
+  const regles = (reglesData ?? []) as (RegleFiscale & { type_bien: string })[];
+  const reglesFoyer = regles.filter((r) => r.type_bien === "foyer");
 
   // Résultat foncier consolidé du foyer.
   const foncier = consoliderFoncier({ biens, profil });
@@ -62,12 +59,18 @@ export default async function PageFiscal() {
         biens,
         profil,
         consolidation: foncier,
-        regles: (reglesFoyer ?? []) as RegleFiscale[],
+        regles: reglesFoyer,
       })
     : [];
 
-  const rienAAfficher =
-    !meilleureReco && !foncier.applicable && !profilRenseigne;
+  // Plan d'action priorisé : agrège reco de régime + leviers de chaque bien +
+  // stratégies foyer en une liste triée par € (mise en scène de l'optimisation).
+  const plan =
+    biens.length > 0 || strategies.length > 0
+      ? construirePlanAction({ biens, profil, regles, strategies })
+      : null;
+
+  const rienAAfficher = biens.length === 0 && !profilRenseigne;
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -81,25 +84,8 @@ export default async function PageFiscal() {
         </p>
       </div>
 
-      {/* Meilleure optimisation micro/réel détectée */}
-      {meilleureReco && (
-        <div className="mt-8">
-          <BanniereOptimisation
-            titre={
-              meilleureReco.c.gagnant === "reel"
-                ? `Passez au régime réel — ${meilleureReco.bien.nom ?? "votre bien"}`
-                : `Revenez au micro-foncier — ${meilleureReco.bien.nom ?? "votre bien"}`
-            }
-            detail={
-              meilleureReco.c.economieAnnuelle != null
-                ? "D'après vos montants, voir le détail du calcul sur la fiche du bien."
-                : "Un régime plus avantageux existe. Renseignez votre TMI pour le chiffrage."
-            }
-            montant={meilleureReco.c.economieAnnuelle}
-            href={`/app/biens/${meilleureReco.bien.id}#optimisation`}
-          />
-        </div>
-      )}
+      {/* Plan d'action priorisé — la mise en scène de l'optimisation */}
+      {plan && <PlanAction plan={plan} />}
 
       {/* Fiscalité foncière consolidée du foyer */}
       {foncier.applicable && (
@@ -207,6 +193,7 @@ export default async function PageFiscal() {
           >
             <FileText className="h-4 w-4" />
             Voir le récap prêt pour la déclaration
+            {!premium && <Lock className="h-3.5 w-3.5" />}
             <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
           </Link>
         </div>
@@ -214,7 +201,11 @@ export default async function PageFiscal() {
 
       {/* Stratégies du foyer */}
       {profilRenseigne ? (
-        <StrategiesFoyer items={strategies} lienProfil="/app/foyer" />
+        <StrategiesFoyer
+          items={strategies}
+          lienProfil="/app/foyer"
+          verrouille={!premium}
+        />
       ) : (
         <div className="mt-8 rounded-xl border border-dashed border-secondary/25 bg-secondary/5 p-5">
           <div className="flex items-center gap-2">

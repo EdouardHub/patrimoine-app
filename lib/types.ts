@@ -132,6 +132,8 @@ export interface Profil {
   revenus_fonciers_foyer: number | null;
   patrimoine_immo_total: number | null;
   mode_avance: boolean;
+  /** Gate « Optimisation personnalisée » (0010). Défaut false ; phase 3 = abonnement. */
+  premium: boolean;
 
   // ── Profil foyer enrichi (0009), tout facultatif ──
   situation_familiale: SituationFamiliale | null;

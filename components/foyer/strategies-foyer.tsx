@@ -18,6 +18,7 @@ import type {
   StatutStrategie,
 } from "@/lib/moteur/strategies";
 import { formatEuros } from "@/lib/format";
+import { VerrouPremium } from "@/components/premium/verrou-premium";
 
 /*
   « Stratégies du foyer » — présentation des montages patrimoniaux évalués par
@@ -215,9 +216,13 @@ function CarteStrategie({ s }: { s: StrategieEvaluee }) {
 export function StrategiesFoyer({
   items,
   lienProfil,
+  verrouille = false,
 }: {
   items: StrategieEvaluee[];
   lienProfil: string;
+  /** Non premium : le détail des pistes est réservé à l'optimisation
+      personnalisée. Les préventions « à éviter » restent toujours visibles. */
+  verrouille?: boolean;
 }) {
   const { pistes, avecActe, nonApplicables, preventions } = useMemo(() => {
     const pertinentes = (s: StrategieEvaluee) =>
@@ -271,29 +276,41 @@ export function StrategiesFoyer({
         2026 sourcées.
       </p>
 
-      {/* Groupe 1 — les pistes */}
+      {/* Groupe 1 — les pistes (détail réservé à l'optimisation personnalisée) */}
       {nbPistes > 0 ? (
-        <div className="mt-5 space-y-3">
-          {pistes.map((s) => (
-            <CarteStrategie key={s.slug} s={s} />
-          ))}
+        verrouille ? (
+          <div className="mt-5">
+            <VerrouPremium
+              feature="strategies"
+              titre={`Débloquez le détail de vos ${nbPistes} piste${
+                nbPistes > 1 ? "s" : ""
+              } personnalisée${nbPistes > 1 ? "s" : ""}`}
+              description="Pour chaque montage adapté à votre foyer : le gain estimé, le coût, le temps, l'engagement, l'échéance, pourquoi il vous concerne et ses sources."
+            />
+          </div>
+        ) : (
+          <div className="mt-5 space-y-3">
+            {pistes.map((s) => (
+              <CarteStrategie key={s.slug} s={s} />
+            ))}
 
-          {avecActe.length > 0 && (
-            <details className="group rounded-xl border border-border bg-white/[0.02]">
-              <summary className="flex cursor-pointer items-center justify-between gap-3 p-4 text-sm font-medium">
-                <span>
-                  Montages avec acte notarié ou société ({avecActe.length})
-                </span>
-                <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" />
-              </summary>
-              <div className="space-y-3 px-3 pb-3">
-                {avecActe.map((s) => (
-                  <CarteStrategie key={s.slug} s={s} />
-                ))}
-              </div>
-            </details>
-          )}
-        </div>
+            {avecActe.length > 0 && (
+              <details className="group rounded-xl border border-border bg-white/[0.02]">
+                <summary className="flex cursor-pointer items-center justify-between gap-3 p-4 text-sm font-medium">
+                  <span>
+                    Montages avec acte notarié ou société ({avecActe.length})
+                  </span>
+                  <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" />
+                </summary>
+                <div className="space-y-3 px-3 pb-3">
+                  {avecActe.map((s) => (
+                    <CarteStrategie key={s.slug} s={s} />
+                  ))}
+                </div>
+              </details>
+            )}
+          </div>
+        )
       ) : (
         <p className="mt-5 text-sm text-muted-foreground">
           Aucune stratégie active détectée pour l&apos;instant avec les

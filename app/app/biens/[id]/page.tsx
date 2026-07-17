@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Pencil, Calculator, FileText } from "lucide-react";
+import { ArrowLeft, Pencil, Calculator, FileText, Lock } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import type { Bien } from "@/lib/types";
+import { estPremium } from "@/lib/premium";
 import {
   coutAcquisition,
   loyersEffectifsAnnuels,
@@ -203,6 +204,17 @@ export default async function PageFicheBien({
     ? comparaisonBic!.applicable && !comparaisonBic!.dejaOptimal
     : comparaison!.applicable && !comparaison!.dejaOptimal;
 
+  // Optimisation personnalisée : le détail de tous les leviers est réservé aux
+  // premium, sauf UN levier laissé ouvert en entier (preuve de qualité) — la
+  // meilleure action à gain, sinon le premier levier de la liste.
+  const premium = estPremium(profil);
+  const slugEchantillon =
+    [...checklist]
+      .filter((i) => i.statut === "action")
+      .sort((a, b) => (b.gain ?? 0) - (a.gain ?? 0))[0]?.slug ??
+    checklist[0]?.slug ??
+    null;
+
   const brute = rentaBrute(bien);
   const nette = rentaNette(bien);
   const cashFlow = cashFlowMensuel(bien);
@@ -291,6 +303,7 @@ export default async function PageFicheBien({
           >
             <FileText className="h-4 w-4" />
             Déclaration
+            {!premium && <Lock className="h-3 w-3 text-secondary" />}
           </Link>
           <Link
             href={`/app/biens/${bien.id}/simulations`}
@@ -404,7 +417,11 @@ export default async function PageFicheBien({
       ) : (
         <ComparateurRegimes c={comparaison!} />
       )}
-      <ChecklistOptimisation items={checklist} />
+      <ChecklistOptimisation
+        items={checklist}
+        premium={premium}
+        slugEchantillon={slugEchantillon}
+      />
 
       {/* Détail 360 */}
       <div className="mt-8 grid gap-4 md:grid-cols-2">

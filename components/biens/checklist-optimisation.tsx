@@ -15,6 +15,7 @@ import {
 import type { ItemChecklist, StatutLevier } from "@/lib/moteur/checklist";
 import type { ContenuPedagogique } from "@/lib/moteur/pedagogie";
 import { formatEuros } from "@/lib/format";
+import { VerrouPremium } from "@/components/premium/verrou-premium";
 
 /*
   Checklist v2 (retours Edouard) : statuts expliqués en langage humain,
@@ -112,8 +113,14 @@ function BlocPedagogie({
 
 export function ChecklistOptimisation({
   items,
+  premium,
+  slugEchantillon,
 }: {
   items: ItemAvecPedagogie[];
+  /** Accès Optimisation personnalisée : ouvre le détail de tous les leviers. */
+  premium: boolean;
+  /** Levier laissé ouvert en entier pour les non-premium (preuve de qualité). */
+  slugEchantillon: string | null;
 }) {
   const [filtre, setFiltre] = useState<StatutLevier | "tous">("tous");
   const [ouvert, setOuvert] = useState<string | null>(null);
@@ -125,16 +132,29 @@ export function ChecklistOptimisation({
   }, [items]);
 
   const gainTotal = items.reduce((s, i) => s + (i.gain ?? 0), 0);
-  const visibles =
-    filtre === "tous" ? items : items.filter((i) => i.statut === filtre);
+  // Tri : les leviers actionnables d'abord (action → attention → ok → info → na),
+  // puis par gain décroissant — les actions à € ne sont plus noyées au milieu de
+  // la liste (ordre du référentiel).
+  const visibles = useMemo(() => {
+    const liste =
+      filtre === "tous" ? items : items.filter((i) => i.statut === filtre);
+    return [...liste].sort((a, b) => {
+      const rang =
+        ORDRE_FILTRES.indexOf(a.statut) - ORDRE_FILTRES.indexOf(b.statut);
+      if (rang !== 0) return rang;
+      return (b.gain ?? 0) - (a.gain ?? 0);
+    });
+  }, [items, filtre]);
 
   return (
     <section className="mt-10">
       <h2 className="text-lg font-semibold">Checklist d&apos;optimisation</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         Les {items.length} leviers du référentiel de ce bien, vérifiés un par
-        un sur vos données. Cliquez sur un levier pour l&apos;explication
-        complète, un exemple chiffré et la marche à suivre.
+        un sur vos données.{" "}
+        {premium
+          ? "Cliquez sur un levier pour l'explication complète, un exemple chiffré et la marche à suivre."
+          : "Cliquez pour l'explication ; l'exemple chiffré sur votre bien et la marche à suivre relèvent de l'optimisation personnalisée (un levier est ouvert en entier en exemple)."}
       </p>
 
       {/* Bandeau d'état : dire explicitement ce que la situation signifie */}
@@ -295,32 +315,46 @@ export function ChecklistOptimisation({
 
               {estOuvert && item.pedagogie && (
                 <div className="space-y-4 border-t border-border px-4 py-4 sm:px-5">
+                  {/* « En clair » (l'explication générale) reste toujours gratuit ;
+                      l'exemple chiffré sur le bien, la marche à suivre et la source
+                      relèvent de l'optimisation personnalisée (sauf l'échantillon). */}
                   <BlocPedagogie titre="En clair">
                     {item.pedagogie.enClair}
                   </BlocPedagogie>
-                  <BlocPedagogie titre="Exemple">
-                    {item.pedagogie.exemple}
-                  </BlocPedagogie>
-                  <BlocPedagogie titre="Concrètement">
-                    <ul className="list-inside list-disc space-y-1">
-                      {item.pedagogie.concretement.map((etape) => (
-                        <li key={etape}>{etape}</li>
-                      ))}
-                    </ul>
-                  </BlocPedagogie>
-                  <BlocPedagogie titre="Pour aller plus loin">
-                    {item.pedagogie.pourAllerPlusLoin}
-                  </BlocPedagogie>
-                  {item.sourceLabel && item.sourceUrl && (
-                    <a
-                      href={item.sourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs text-zinc-500 transition-colors hover:text-foreground"
-                    >
-                      Source : {item.sourceLabel}
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
+                  {premium || item.slug === slugEchantillon ? (
+                    <>
+                      <BlocPedagogie titre="Exemple">
+                        {item.pedagogie.exemple}
+                      </BlocPedagogie>
+                      <BlocPedagogie titre="Concrètement">
+                        <ul className="list-inside list-disc space-y-1">
+                          {item.pedagogie.concretement.map((etape) => (
+                            <li key={etape}>{etape}</li>
+                          ))}
+                        </ul>
+                      </BlocPedagogie>
+                      <BlocPedagogie titre="Pour aller plus loin">
+                        {item.pedagogie.pourAllerPlusLoin}
+                      </BlocPedagogie>
+                      {item.sourceLabel && item.sourceUrl && (
+                        <a
+                          href={item.sourceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-xs text-zinc-500 transition-colors hover:text-foreground"
+                        >
+                          Source : {item.sourceLabel}
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                    </>
+                  ) : (
+                    <VerrouPremium
+                      feature="levier"
+                      compact
+                      titre="Le détail chiffré sur votre bien"
+                      description="L'exemple calculé sur vos montants, la marche à suivre pas à pas et la source font partie de l'optimisation personnalisée."
+                    />
                   )}
                 </div>
               )}

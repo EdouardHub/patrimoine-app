@@ -13,6 +13,7 @@ import {
   Landmark,
   Plus,
   LogOut,
+  Sparkles,
 } from "lucide-react";
 import { seDeconnecter } from "@/app/(auth)/actions";
 
@@ -25,6 +26,7 @@ const NAVIGATION = [
   { titre: "Mon foyer", url: "/app/foyer", icone: Users, exact: true, mobile: false },
   { titre: "Simulateur", url: "/simulateur", icone: Calculator, exact: true, mobile: false },
   { titre: "Guides", url: "/guides", icone: BookOpen, exact: false, mobile: true },
+  { titre: "Optimisation +", url: "/premium", icone: Sparkles, exact: true, mobile: false },
 ];
 
 function LienNav({

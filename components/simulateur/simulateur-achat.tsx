@@ -211,6 +211,7 @@ export function SimulateurAchat() {
     revenus_fonciers_foyer: null,
     patrimoine_immo_total: null,
     mode_avance: false,
+    premium: false,
     situation_familiale: null,
     annee_naissance: null,
     annee_naissance_conjoint: null,
