@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Plus, Users } from "lucide-react";
+import { Plus, Users, FileText, ArrowRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import type { Bien, Profil } from "@/lib/types";
 import { formatEuros } from "@/lib/format";
@@ -200,6 +200,15 @@ export default async function PageFiscal() {
               ? "Le micro-foncier reste possible (moins de 15 000 € de loyers)."
               : "Au-delà de 15 000 € de loyers fonciers, le régime réel est obligatoire."}
           </p>
+
+          <Link
+            href="/app/fiscal/declaration"
+            className="group mt-4 inline-flex items-center gap-2 text-sm font-medium text-secondary transition-colors hover:text-secondary/80"
+          >
+            <FileText className="h-4 w-4" />
+            Voir le récap prêt pour la déclaration
+            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+          </Link>
         </div>
       )}
 

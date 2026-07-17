@@ -92,3 +92,38 @@ body {
 ::selection {
   background: rgba(245, 158, 11, 0.35);
 }
+
+/*
+  Impression : l'app est sombre à l'écran mais un document imprimé doit être
+  clair (lisibilité + encre). On redéfinit les tokens en clair uniquement pour
+  l'impression : toutes les classes (bg-card, text-muted-foreground, border...)
+  basculent d'un coup, sans toucher chaque composant. `.no-print` masque le
+  chrome (navigation, boutons). Sert l'export « prêt pour la déclaration ».
+*/
+@media print {
+  :root {
+    --background: #ffffff;
+    --foreground: #0a0a0a;
+    --card: #ffffff;
+    --card-foreground: #0a0a0a;
+    --muted: #f4f4f5;
+    --muted-foreground: #52525b;
+    --primary: #0a0a0a;
+    --primary-foreground: #ffffff;
+    --secondary: #b45309; /* ambre foncé, lisible sur blanc */
+    --secondary-foreground: #ffffff;
+    --border: rgba(0, 0, 0, 0.18);
+    --input: rgba(0, 0, 0, 0.25);
+  }
+  body {
+    background: #ffffff;
+    color: #0a0a0a;
+  }
+  .no-print {
+    display: none !important;
+  }
+  /* Les blocs ne doivent pas se couper en plein milieu entre deux pages. */
+  .evite-coupure {
+    break-inside: avoid;
+  }
+}

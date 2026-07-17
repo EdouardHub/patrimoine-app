@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Pencil, Calculator } from "lucide-react";
+import { ArrowLeft, Pencil, Calculator, FileText } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import type { Bien } from "@/lib/types";
 import {
@@ -271,6 +271,13 @@ export default async function PageFicheBien({
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={`/app/biens/${bien.id}/declaration`}
+            className="inline-flex h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <FileText className="h-4 w-4" />
+            Déclaration
+          </Link>
           <Link
             href={`/app/biens/${bien.id}/simulations`}
             className="inline-flex h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm text-muted-foreground transition-colors hover:text-foreground"

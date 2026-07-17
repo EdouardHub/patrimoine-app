@@ -82,7 +82,7 @@ export function Sidebar({ email }: { email: string }) {
   return (
     <>
       {/* Sidebar desktop */}
-      <aside className="sticky top-0 hidden h-dvh w-60 flex-none flex-col border-r border-border bg-[#0d0d0d] p-4 md:flex">
+      <aside className="sticky top-0 hidden h-dvh w-60 flex-none flex-col border-r border-border bg-[#0d0d0d] p-4 md:flex print:!hidden">
         <Link href="/app" className="mb-6 flex items-center gap-2.5 px-2">
           <span className="flex h-7 w-7 items-center justify-center rounded-md bg-secondary text-secondary-foreground">
             <Landmark className="h-4 w-4" strokeWidth={2.5} />
@@ -110,7 +110,7 @@ export function Sidebar({ email }: { email: string }) {
       </aside>
 
       {/* Barre mobile : header + navigation en bas */}
-      <header className="fixed top-0 right-0 left-0 z-40 flex h-14 items-center justify-between border-b border-border bg-background/90 px-4 backdrop-blur-md md:hidden">
+      <header className="fixed top-0 right-0 left-0 z-40 flex h-14 items-center justify-between border-b border-border bg-background/90 px-4 backdrop-blur-md md:hidden print:!hidden">
         <Link href="/app" className="flex items-center gap-2">
           <span className="flex h-6 w-6 items-center justify-center rounded bg-secondary text-secondary-foreground">
             <Landmark className="h-3.5 w-3.5" strokeWidth={2.5} />
@@ -120,7 +120,7 @@ export function Sidebar({ email }: { email: string }) {
         <BoutonDeconnexion email={email} />
       </header>
 
-      <nav className="fixed right-0 bottom-0 left-0 z-40 flex items-stretch justify-around border-t border-border bg-background/95 px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] backdrop-blur-md md:hidden">
+      <nav className="fixed right-0 bottom-0 left-0 z-40 flex items-stretch justify-around border-t border-border bg-background/95 px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] backdrop-blur-md md:hidden print:!hidden">
         {NAVIGATION.filter((item) => item.mobile).map((item) => (
           <LienNav key={item.url} item={item} actif={estActif(item)} compact />
         ))}
