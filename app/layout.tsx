@@ -12,11 +12,31 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// NOTE: nom du produit provisoire ("Mes biens"), le vrai nom sera choisi plus tard
+const TITRE = "Mes biens — Suivi et optimisation fiscale de vos biens locatifs";
+const DESCRIPTION =
+  "Suivez la rentabilité, le cash-flow et la fiscalité de vos biens locatifs, bien par bien : parkings, garages, box, appartements nus et meublés (LMNP). Simulateur sans compte, checklist des leviers et comparateur micro / réel, sources officielles à l'appui.";
+
 export const metadata: Metadata = {
-  // NOTE: nom du produit provisoire ("Mes biens"), le vrai nom sera choisi plus tard
-  title: "Mes biens — Suivi et optimisation fiscale de vos biens locatifs",
-  description:
-    "Suivez la rentabilité, le cash-flow et la fiscalité de vos biens locatifs, bien par bien : parkings, garages, box, appartements nus et meublés (LMNP). Simulateur sans compte, checklist des leviers et comparateur micro / réel, sources officielles à l'appui.",
+  // metadataBase : rend absolues les URLs des images de partage (OG/Twitter),
+  // générées automatiquement depuis app/opengraph-image.png et twitter-image.png.
+  metadataBase: new URL("https://patrimoine-app-opal.vercel.app"),
+  applicationName: "Mes biens",
+  title: TITRE,
+  description: DESCRIPTION,
+  openGraph: {
+    type: "website",
+    locale: "fr_FR",
+    siteName: "Mes biens",
+    url: "/",
+    title: TITRE,
+    description: DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITRE,
+    description: DESCRIPTION,
+  },
 };
 
 export default function RootLayout({

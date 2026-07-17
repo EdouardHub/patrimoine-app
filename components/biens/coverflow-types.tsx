@@ -94,7 +94,7 @@ export function CoverflowTypes({
       className="relative select-none rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
     >
       {/* Scène : hauteur fixe = carte centrale, les voisins débordent et sont coupés. */}
-      <div className="relative mx-auto h-80 overflow-hidden">
+      <div className="relative mx-auto h-96 overflow-hidden">
         {positions.map(({ item, role }) => (
           <div
             key={item.id}
@@ -108,7 +108,7 @@ export function CoverflowTypes({
               imageFit={item.imageFit}
               selected={role === "centre"}
               onSelect={() => onSelect(item.id)}
-              className="h-80 w-64"
+              className="h-96 w-72"
             />
           </div>
         ))}

@@ -40,8 +40,8 @@ function ContenuCarte({
 > & { interactif: boolean }) {
   return (
     <>
-      {/* Zone image : haut de la carte, pleine largeur */}
-      <div className="relative h-44 w-full shrink-0 overflow-hidden bg-[radial-gradient(120%_100%_at_50%_0%,rgba(255,255,255,0.07),transparent_70%)]">
+      {/* Zone image : haut de la carte, pleine largeur (dominante visuelle) */}
+      <div className="relative h-64 w-full shrink-0 overflow-hidden bg-[radial-gradient(120%_100%_at_50%_0%,rgba(255,255,255,0.07),transparent_70%)]">
         {imageSrc ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img

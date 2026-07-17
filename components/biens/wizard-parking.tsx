@@ -74,14 +74,14 @@ const CARTES_TYPE: {
     id: "appartement",
     titre: "Appartement",
     description: "Logement loué vide (nu).",
-    image: "/types/appartement.png",
+    image: "/types/appartement.webp",
     imageFit: "cover",
   },
   {
     id: "meuble",
     titre: "Logement meublé",
     description: "Loué meublé (LMNP, régime BIC).",
-    image: "/types/meuble.png",
+    image: "/types/meuble.webp",
     imageFit: "cover",
   },
 ];
