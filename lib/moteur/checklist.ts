@@ -7,6 +7,13 @@ import {
 } from "./comparateur";
 import { dansLeChampTva, statutDpe } from "./famille";
 import type { ComparaisonBic } from "./comparateur-bic";
+import {
+  eligibiliteBailleurPrive,
+  effetBailleurPrive,
+  libelleEtatLogement,
+  libelleNiveauLoyer,
+  BP_ENGAGEMENT_ANS,
+} from "./bailleur-prive";
 
 /** Formate un plafond de déficit en euros compacts ("10 700 €"). */
 const PLAFOND = (v: number) => `${v.toLocaleString("fr-FR")} €`;
@@ -849,23 +856,11 @@ export function evaluerChecklist(entree: {
       }
 
       case "statut-bailleur-prive": {
-        // Amortissement en location nue, LF 2026 (« dispositif Jeanbrun ») :
-        // réservé aux ACQUISITIONS d'appartements nus en immeuble collectif
-        // entre 2026 et 2028, classe A/B, loués à loyer plafonné (engagement
-        // 9 ans). Détection sur champs existants ; on ne chiffre qu'avec les
-        // paramètres confirmés (taux 3,5-5,5 %, base 80 %, plafond 8 000 €) et
-        // on signale que le reste dépend de décrets à paraître.
-        const PLAFOND_BAILLEUR_PRIVE = 8_000;
-        const TAUX_PS_BP = 0.172;
-        const anneeAchat = bien.date_achat
-          ? new Date(bien.date_achat).getFullYear()
-          : null;
-        const fenetreAcquisition =
-          anneeAchat != null && anneeAchat >= 2026 && anneeAchat <= 2028;
-        const collectif = bien.en_copropriete;
-        const classeAB = bien.classe_dpe === "A" || bien.classe_dpe === "B";
-        const parAchat = bien.mode_acquisition === "achat";
-
+        // Amortissement en location nue, art. 47 LF 2026 (« dispositif
+        // Jeanbrun »). Paramètres DÉFINITIFS, aucun décret attendu
+        // (confirmation ministérielle du 20/03/2026) : taux 3-5,5 % sur 80 %
+        // du prix, plafonds 8 000/10 000/12 000 € (neuf) et 10 700 € (ancien
+        // réhabilité). Logique dans lib/moteur/bailleur-prive.ts.
         if (bien.location_meublee) {
           return {
             statut: "info",
@@ -874,65 +869,118 @@ export function evaluerChecklist(entree: {
             gain: null,
           };
         }
-        if (!parAchat || anneeAchat == null) {
+
+        const elig = eligibiliteBailleurPrive(bien);
+        const detailConditions =
+          "En contrepartie : loyers plafonnés (15 à 45 % sous le marché selon le niveau), plafonds de ressources du locataire, engagement de location nue 9 ans en résidence principale, passage obligatoire au régime réel, location à la famille interdite, et amortissements réintégrés dans la plus-value à la revente. Aucun décret n'est attendu : les paramètres sont fixés par l'art. 47 de la LF 2026 (la doctrine BOFiP consolidée reste à surveiller).";
+
+        // Statut déclaré sur le bien : rappeler les obligations, chiffrer.
+        if (elig.opte) {
+          const effet = effetBailleurPrive({
+            bien,
+            assietteReel: comparaison.reel.assiette,
+            tmi: comparaison.tmi,
+          });
+          const cadre =
+            bien.bp_niveau_loyer != null && bien.bp_etat_logement != null
+              ? `logement ${libelleEtatLogement(
+                  bien.bp_etat_logement
+                )}, loyer ${libelleNiveauLoyer(bien.bp_niveau_loyer)}`
+              : "précisez le niveau de loyer et l'état du logement (neuf / ancien réhabilité) dans la fiche pour un chiffrage exact";
+          const chiffres =
+            effet.deduction == null
+              ? "Renseignez le prix d'achat pour chiffrer l'amortissement."
+              : `Amortissement déductible retenu : ${
+                  effet.deduction.min === effet.deduction.max
+                    ? `${EUROS(effet.deduction.min)}/an`
+                    : `${EUROS(effet.deduction.min)} à ${EUROS(effet.deduction.max)}/an`
+                }${
+                  effet.borneParResultat
+                    ? " (borné par le résultat foncier du bien : hypothèse prudente, l'articulation avec le déficit foncier n'est pas tranchée par la doctrine)"
+                    : ""
+                }${
+                  effet.economie != null
+                    ? `, soit ${
+                        effet.economie.min === effet.economie.max
+                          ? EUROS(effet.economie.min)
+                          : `${EUROS(effet.economie.min)} à ${EUROS(effet.economie.max)}`
+                      } d'impôt et prélèvements sociaux en moins par an`
+                    : " (économie = amortissement × votre TMI + 17,2 %)"
+                }.`;
+          if (!elig.eligible) {
+            return {
+              statut: "attention",
+              detail: `Statut du bailleur privé déclaré sur ce bien, mais certaines conditions ne semblent pas réunies d'après la fiche : ${elig.motifs.join(
+                " ; "
+              )}. Corrigez la fiche si c'est une erreur de saisie — sinon, attention : un manquement fait perdre l'avantage. ${chiffres} ${detailConditions}`,
+              gain: null,
+            };
+          }
+          return {
+            statut: "ok",
+            detail: `Statut du bailleur privé déclaré (${cadre}). ${chiffres} Engagement en cours : ${BP_ENGAGEMENT_ANS} ans de location nue à loyer plafonné. ${detailConditions}`,
+            gain: null,
+          };
+        }
+
+        // Non déclaré : détecter l'éligibilité et chiffrer l'opportunité.
+        if (bien.mode_acquisition !== "achat" || bien.date_achat == null) {
           return {
             statut: "info",
             detail:
-              "Nouveau (LF 2026) : un amortissement en location nue, réservé aux appartements ACHETÉS neufs ou réhabilités entre 2026 et 2028, en immeuble collectif, loués à loyer plafonné 9 ans. Renseignez la date et le mode d'acquisition pour savoir si ce bien est concerné.",
+              "Nouveau (art. 47 LF 2026) : un amortissement en location nue, réservé aux appartements ACHETÉS neufs ou réhabilités entre le 21/02/2026 et le 31/12/2028, en immeuble collectif, loués à loyer plafonné 9 ans. Renseignez la date et le mode d'acquisition pour savoir si ce bien est concerné.",
             gain: null,
           };
         }
-        if (!fenetreAcquisition) {
+        if (elig.fenetre === false) {
           return {
             statut: "info",
-            detail: `L'amortissement du « statut du bailleur privé » (LF 2026) ne vise que les acquisitions entre 2026 et 2028. Ce bien acheté en ${anneeAchat} n'y est pas éligible, mais gardez-le en tête pour un futur achat dans le neuf ou l'ancien réhabilité.`,
+            detail: `L'amortissement du « statut du bailleur privé » (LF 2026) ne vise que les acquisitions entre le 21/02/2026 et le 31/12/2028. Ce bien acheté le ${new Date(
+              bien.date_achat
+            ).toLocaleDateString(
+              "fr-FR"
+            )} n'y est pas éligible, mais gardez-le en tête pour un futur achat dans le neuf ou l'ancien réhabilité.`,
             gain: null,
           };
         }
-        if (!collectif || !classeAB) {
-          const manques: string[] = [];
-          if (!collectif) manques.push("logement en immeuble collectif");
-          if (!classeAB) manques.push("classe DPE A ou B (neuf ou réhabilité)");
+        if (!elig.eligible) {
           return {
             statut: "info",
-            detail: `Acquisition dans la bonne fenêtre (${anneeAchat}), mais deux conditions du statut du bailleur privé ne semblent pas réunies : ${manques.join(
-              " et "
+            detail: `Acquisition dans la bonne fenêtre, mais des conditions du statut du bailleur privé ne semblent pas réunies : ${elig.motifs.join(
+              " ; "
             )}. Si elles le sont en réalité, corrigez la fiche du bien : le dispositif permet un amortissement déductible de vos revenus fonciers.`,
             gain: null,
           };
         }
 
-        const prix = bien.prix_achat;
-        const detailConditions =
-          "En contrepartie : loyers plafonnés (~15 % sous le marché), engagement de location nue 9 ans en résidence principale du locataire, passage obligatoire au régime réel, et amortissements réintégrés dans la plus-value à la revente. ⚠️ Dispositif récent : plafonds majorés (social/très social), nombre de logements et part de travaux en réhabilitation restent à confirmer par décret. Vérifiez les paramètres exacts avant de vous engager.";
-        if (prix == null || prix <= 0) {
+        const effet = effetBailleurPrive({
+          bien,
+          assietteReel: comparaison.reel.assiette,
+          tmi: comparaison.tmi,
+        });
+        if (effet.amortissement.annuel == null) {
           return {
             statut: "action",
-            detail: `Ce bien coche les critères du statut du bailleur privé (appartement nu, collectif, acquis en ${anneeAchat}, classe ${bien.classe_dpe}). Renseignez le prix d'achat pour estimer l'amortissement (3,5 à 5,5 %/an sur 80 % du prix, plafonné à 8 000 €). ${detailConditions}`,
+            detail: `Ce bien coche les critères du statut du bailleur privé (appartement nu, collectif, classe ${bien.classe_dpe}, acheté dans la fenêtre 21/02/2026 - 31/12/2028). Renseignez le prix d'achat pour estimer l'amortissement (3 à 5,5 %/an sur 80 % du prix, plafonné à 8 000-12 000 € dans le neuf et 10 700 € dans l'ancien réhabilité). ${detailConditions}`,
             gain: null,
           };
         }
-        const base = prix * 0.8;
-        const amortBas = Math.min(base * 0.035, PLAFOND_BAILLEUR_PRIVE);
-        const amortHaut = Math.min(base * 0.055, PLAFOND_BAILLEUR_PRIVE);
-        const tmi = comparaison.tmi;
+        const a = effet.amortissement.annuel;
         const chiffrageEco =
-          tmi != null
-            ? `, soit environ ${EUROS(
-                amortBas * (tmi + TAUX_PS_BP)
-              )} à ${EUROS(
-                amortHaut * (tmi + TAUX_PS_BP)
+          effet.economie != null
+            ? `, soit environ ${EUROS(effet.economie.min)} à ${EUROS(
+                effet.economie.max
               )} d'impôt et prélèvements sociaux en moins par an`
             : " (économie = amortissement × votre TMI + 17,2 %)";
         return {
           statut: "action",
-          detail: `Éligible a priori : appartement nu en copropriété acquis en ${anneeAchat}, classe ${
+          detail: `Éligible a priori : appartement nu en copropriété, classe ${
             bien.classe_dpe
-          }. Amortissement estimé entre ${EUROS(amortBas)} et ${EUROS(
-            amortHaut
-          )} par an (3,5 à 5,5 % de 80 % du prix selon le niveau de loyer ; ancien réhabilité : 3 à 4 %), plafonné à ${EUROS(
-            PLAFOND_BAILLEUR_PRIVE
-          )}${chiffrageEco}. ${detailConditions}`,
+          }, acheté dans la fenêtre 21/02/2026 - 31/12/2028. Amortissement estimé entre ${EUROS(
+            a.min
+          )} et ${EUROS(
+            a.max
+          )} par an selon le niveau de loyer et l'état (3,5-5,5 % de 80 % du prix dans le neuf, plafonné à 8 000/10 000/12 000 € ; 3-4 % dans l'ancien réhabilité, plafonné à 10 700 €)${chiffrageEco}. Pour l'activer : sélectionnez « Statut du bailleur privé » comme dispositif dans la fiche du bien. ${detailConditions}`,
           gain: null,
         };
       }

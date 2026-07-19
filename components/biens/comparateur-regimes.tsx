@@ -1,6 +1,14 @@
 import { Info } from "lucide-react";
+import type { Bien } from "@/lib/types";
 import type { Comparaison } from "@/lib/moteur/comparateur";
 import { ANNEE_FISCALE, TAUX_PS } from "@/lib/moteur/comparateur";
+import {
+  eligibiliteBailleurPrive,
+  effetBailleurPrive,
+  libelleEtatLogement,
+  libelleNiveauLoyer,
+  BP_ENGAGEMENT_ANS,
+} from "@/lib/moteur/bailleur-prive";
 import { formatEuros, formatDate } from "@/lib/format";
 
 /*
@@ -86,7 +94,14 @@ function CarteRegime({
   );
 }
 
-export function ComparateurRegimes({ c }: { c: Comparaison }) {
+export function ComparateurRegimes({
+  c,
+  bien,
+}: {
+  c: Comparaison;
+  /** Fourni sur la fiche : active le bloc « statut du bailleur privé » quand pertinent. */
+  bien?: Bien;
+}) {
   if (!c.applicable) {
     return (
       <section id="optimisation" className="mt-10">
@@ -258,6 +273,9 @@ export function ComparateurRegimes({ c }: { c: Comparaison }) {
         </div>
       )}
 
+      {/* Statut du bailleur privé (art. 47 LF 2026) : option sur le réel */}
+      {bien && <BlocBailleurPrive bien={bien} c={c} />}
+
       {/* Recommandation */}
       <p className="mt-5 text-sm leading-relaxed">{phraseReco}</p>
 
@@ -311,4 +329,128 @@ export function ComparateurRegimes({ c }: { c: Comparaison }) {
 /** Le régime actuel du bien tel que vu par la comparaison (badge "Votre régime"). */
 function cRegimeActuel(c: Comparaison): "micro" | "reel" {
   return c.engagement.concerne ? "reel" : "micro";
+}
+
+/**
+ * Option « statut du bailleur privé » (art. 47 LF 2026) : affichée quand le
+ * statut est déclaré sur le bien, ou que le bien y semble éligible. Chiffrage
+ * exact si niveau de loyer + état renseignés, fourchette sinon. Paramètres
+ * définitifs (aucun décret attendu) — référentiel §10 bis.
+ */
+function BlocBailleurPrive({ bien, c }: { bien: Bien; c: Comparaison }) {
+  const elig = eligibiliteBailleurPrive(bien);
+  if (!elig.opte && !elig.eligible) return null;
+
+  const effet = effetBailleurPrive({
+    bien,
+    assietteReel: c.reel.assiette,
+    tmi: c.tmi,
+  });
+
+  const plage = (v: { min: number; max: number }) =>
+    v.min === v.max ? eur(v.min) : `${eur(v.min)} à ${eur(v.max)}`;
+
+  const cadre =
+    bien.bp_niveau_loyer != null && bien.bp_etat_logement != null
+      ? `logement ${libelleEtatLogement(bien.bp_etat_logement)}, loyer ${libelleNiveauLoyer(bien.bp_niveau_loyer)}`
+      : null;
+
+  return (
+    <div className="mt-4 rounded-xl border border-secondary/25 bg-secondary/5 p-5">
+      <h3 className="text-sm font-semibold">
+        {elig.opte
+          ? "Statut du bailleur privé déclaré sur ce bien"
+          : "Ce bien semble éligible au statut du bailleur privé (LF 2026)"}
+      </h3>
+      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+        Nouveau en 2026 : la location nue peut s&apos;amortir. Un amortissement
+        annuel (3 à 5,5 % de 80 % du prix selon le niveau de loyer, plafonné à
+        8 000-12 000 € dans le neuf et 10 700 € dans l&apos;ancien réhabilité)
+        se déduit des loyers imposables au régime réel, en échange d&apos;un
+        loyer plafonné pendant {BP_ENGAGEMENT_ANS} ans.
+        {cadre ? ` Votre cadre : ${cadre}.` : ""}
+      </p>
+
+      {effet.deduction != null && effet.amortissement.annuel != null ? (
+        <dl className="mt-3 space-y-1.5">
+          <LigneCalcul
+            libelle="Assiette au réel (avant amortissement)"
+            valeur={eur(c.reel.assiette)}
+          />
+          <LigneCalcul
+            libelle={
+              effet.amortissement.exact
+                ? "Amortissement déductible"
+                : "Amortissement déductible (selon niveau et état)"
+            }
+            valeur={plage(effet.deduction)}
+            soustrait
+          />
+          <LigneCalcul
+            libelle="Nouvelle assiette imposable"
+            valeur={
+              effet.deduction.min === effet.deduction.max
+                ? eur(Math.max(0, c.reel.assiette - effet.deduction.min))
+                : `${eur(Math.max(0, c.reel.assiette - effet.deduction.max))} à ${eur(
+                    Math.max(0, c.reel.assiette - effet.deduction.min)
+                  )}`
+            }
+          />
+          {effet.economie != null ? (
+            <LigneCalcul
+              libelle="Économie annuelle (IR + prélèvements sociaux)"
+              valeur={plage(effet.economie)}
+            />
+          ) : effet.economiePS != null ? (
+            <LigneCalcul
+              libelle="Économie annuelle (prélèvements sociaux seuls, TMI à renseigner)"
+              valeur={plage(effet.economiePS)}
+            />
+          ) : null}
+        </dl>
+      ) : (
+        <p className="mt-3 text-sm text-muted-foreground">
+          Renseignez le prix d&apos;achat pour chiffrer l&apos;amortissement.
+        </p>
+      )}
+
+      <ul className="mt-3 space-y-1 text-xs leading-relaxed text-muted-foreground">
+        {effet.borneParResultat && (
+          <li>
+            Amortissement borné au résultat foncier positif du bien :
+            l&apos;articulation avec le déficit foncier n&apos;est pas tranchée
+            par la doctrine publiée, hypothèse prudente affichée.
+          </li>
+        )}
+        {elig.opte && !elig.eligible && (
+          <li>
+            D&apos;après la fiche, des conditions ne semblent pas réunies :{" "}
+            {elig.motifs.join(" ; ")}. Corrigez la fiche ou vérifiez votre
+            éligibilité, un manquement fait perdre l&apos;avantage.
+          </li>
+        )}
+        {elig.opte && cadre == null && (
+          <li>
+            Précisez le niveau de loyer et l&apos;état du logement (Modifier →
+            étape Exploitation) pour passer de la fourchette au chiffrage
+            exact.
+          </li>
+        )}
+        {!elig.opte && (
+          <li>
+            Pour l&apos;activer : Modifier → étape Exploitation → dispositif «
+            Statut du bailleur privé ». Conditions à respecter : loyers et
+            ressources du locataire sous plafonds, location nue{" "}
+            {BP_ENGAGEMENT_ANS} ans en résidence principale (famille exclue).
+          </li>
+        )}
+        <li>
+          Contreparties : loyer 15 à 45 % sous le marché, régime réel
+          obligatoire, amortissements réintégrés dans la plus-value à la
+          revente. Source : art. 47, loi n° 2026-103 du 19/02/2026, application
+          immédiate confirmée (mars 2026).
+        </li>
+      </ul>
+    </div>
+  );
 }

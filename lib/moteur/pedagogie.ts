@@ -498,6 +498,37 @@ export function pedagogiePourLevier(
           "La GLI n'est déductible qu'au régime réel ; au micro-foncier, son coût est absorbé dans l'abattement forfaitaire. Un point de plus à verser au dossier micro vs réel quand vous sécurisez un bien à risque.",
       };
 
+    case "statut-bailleur-prive": {
+      const prix = bien.prix_achat;
+      const exemplePerso =
+        prix != null && prix > 0
+          ? `Votre bien : sur ${EUROS(prix)}, la base amortissable est de ${EUROS(
+              prix * 0.8
+            )} (80 %). En neuf à loyer intermédiaire (3,5 %/an), l'amortissement vaut ${EUROS(
+              Math.min(prix * 0.8 * 0.035, 8_000)
+            )} par an (plafond 8 000 €)${
+              c.tmi != null
+                ? `, soit environ ${EUROS(
+                    Math.min(prix * 0.8 * 0.035, 8_000) * (c.tmi + 0.172)
+                  )} d'impôt et prélèvements sociaux en moins`
+                : ""
+            }. En très social (5,5 %), le plafond monte à 12 000 €.`
+          : "Un appartement neuf de 200 000 € : base amortissable 160 000 €. À loyer intermédiaire (3,5 %/an), 5 600 € se déduisent chaque année de vos revenus fonciers ; à TMI 30 %, c'est environ 2 640 € d'impôt et prélèvements sociaux en moins par an.";
+      return {
+        enClair:
+          "Grande nouveauté 2026 : pour la première fois, la location vide permet d'amortir le logement, c'est-à-dire de déduire chaque année une fraction de son prix d'achat de vos loyers imposables, comme le font les loueurs en meublé. En échange, vous louez sous le prix du marché, à des locataires sous plafonds de ressources, pendant au moins 9 ans.",
+        exemple: exemplePerso,
+        concretement: [
+          "Vérifiez les conditions : achat entre le 21/02/2026 et le 31/12/2028, immeuble collectif, classe DPE A ou B (neuf, ou ancien avec travaux d'au moins 30 % du prix).",
+          "Choisissez le niveau de loyer (intermédiaire, social, très social) : plus le loyer est bas, plus l'amortissement et son plafond sont élevés.",
+          "Passez au régime réel (obligatoire avec ce statut) et déclarez l'engagement de location de 9 ans.",
+          "Dans l'app : sélectionnez « Statut du bailleur privé » comme dispositif du bien, puis précisez niveau de loyer et neuf/réhabilité pour un chiffrage exact.",
+        ],
+        pourAllerPlusLoin:
+          "À la revente, les amortissements déduits sont réintégrés dans le calcul de la plus-value (comme en LMNP depuis 2025) : l'avantage annuel se rembourse en partie à la sortie, sauf détention longue où les abattements (22/30 ans) gomment la plus-value. L'articulation avec le déficit foncier n'est pas encore tranchée par la doctrine : l'app retient l'hypothèse prudente (l'amortissement ne crée pas de déficit). Aucun décret n'est attendu, les paramètres sont dans l'art. 47 de la LF 2026.",
+      };
+    }
+
     default:
       return null;
   }

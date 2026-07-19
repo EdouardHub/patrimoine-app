@@ -12,6 +12,12 @@ import type {
   ClasseDpe,
   DispositifFiscal,
   TypeLocationMeublee,
+  BpNiveauLoyer,
+  BpEtatLogement,
+} from "@/lib/types";
+import {
+  VALEURS_BP_NIVEAU_LOYER,
+  VALEURS_BP_ETAT_LOGEMENT,
 } from "@/lib/types";
 
 /*
@@ -38,6 +44,8 @@ export interface PayloadBien {
     classe_dpe: ClasseDpe | null;
     zone_encadrement: boolean;
     dispositif_fiscal: DispositifFiscal;
+    bp_niveau_loyer: BpNiveauLoyer | null;
+    bp_etat_logement: BpEtatLogement | null;
     location_meublee: boolean;
     assurance_gli_annuelle: number | null;
     travaux_renovation_energetique: number | null;
@@ -158,11 +166,26 @@ export async function enregistrerBien(
     "pinel",
     "denormandie",
     "loc_avantages",
+    "bailleur_prive",
   ];
   const dispositif: DispositifFiscal =
     estAppart && DISPO_VALIDES.includes(b.dispositif_fiscal)
       ? b.dispositif_fiscal
       : "aucun";
+  // Champs compagnons du statut du bailleur privé : sans objet hors du statut.
+  const estBailleurPrive = dispositif === "bailleur_prive";
+  const bpNiveau: BpNiveauLoyer | null =
+    estBailleurPrive &&
+    b.bp_niveau_loyer != null &&
+    VALEURS_BP_NIVEAU_LOYER.includes(b.bp_niveau_loyer)
+      ? b.bp_niveau_loyer
+      : null;
+  const bpEtat: BpEtatLogement | null =
+    estBailleurPrive &&
+    b.bp_etat_logement != null &&
+    VALEURS_BP_ETAT_LOGEMENT.includes(b.bp_etat_logement)
+      ? b.bp_etat_logement
+      : null;
   const modeAcquisition: ModeAcquisition =
     b.mode_acquisition === "succession" || b.mode_acquisition === "donation"
       ? b.mode_acquisition
@@ -197,6 +220,8 @@ export async function enregistrerBien(
     classe_dpe: classeDpe,
     zone_encadrement: estAppart && b.zone_encadrement === true,
     dispositif_fiscal: dispositif,
+    bp_niveau_loyer: bpNiveau,
+    bp_etat_logement: bpEtat,
     location_meublee: estAppart && b.location_meublee === true,
     assurance_gli_annuelle: estAppart
       ? montant(b.assurance_gli_annuelle)

@@ -144,6 +144,8 @@ function bienFictif(s: Saisie): Bien {
     classe_dpe: null,
     zone_encadrement: false,
     dispositif_fiscal: "aucun",
+    bp_niveau_loyer: null,
+    bp_etat_logement: null,
     location_meublee: meuble,
     assurance_gli_annuelle: null,
     travaux_renovation_energetique: null,

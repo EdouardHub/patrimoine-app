@@ -313,14 +313,23 @@ function champsVides(gainDetail: string): SixChamps {
 
 /* ── Le moteur ── */
 
+export interface ImpotReventeSimule {
+  bienId: string;
+  /** Impôt de plus-value (IR + PS + surtaxe) de la dernière simulation de revente enregistrée. */
+  impotTotal: number;
+}
+
 export function evaluerStrategies(entree: {
   biens: Bien[];
   profil: Profil | null;
   consolidation: ConsolidationFoncier;
   regles: RegleFiscale[];
+  /** Dernière simulation de revente enregistrée par bien : chiffre « donation avant cession ». */
+  impotsRevente?: ImpotReventeSimule[];
   maintenant?: Date;
 }): StrategieEvaluee[] {
   const { biens, profil, consolidation, regles } = entree;
+  const impotsRevente = entree.impotsRevente ?? [];
 
   /* Contexte commun */
   const enfants = normaliserEnfants(profil?.enfants);
@@ -762,10 +771,16 @@ export function evaluerStrategies(entree: {
         const prixConnus = biens
           .map((b) => b.prix_achat)
           .filter((p): p is number => p != null && p > 0);
+        // Valeur illustrative : le plus grand des biens suivis OU le
+        // patrimoine déclaré s'il est supérieur (les biens saisis ici ne sont
+        // pas forcément tout le patrimoine — angle mort corrigé).
+        const maxBien = prixConnus.length > 0 ? Math.max(...prixConnus) : null;
         const valeur =
-          prixConnus.length > 0
-            ? Math.max(...prixConnus)
-            : (patrimoine ?? null);
+          maxBien != null && patrimoine != null
+            ? Math.max(maxBien, patrimoine)
+            : (maxBien ?? patrimoine ?? null);
+        const valeurDepuisPatrimoine =
+          valeur != null && (maxBien == null || (patrimoine ?? 0) > maxBien);
         if (valeur == null)
           manques.push("le prix d'un bien (ou le patrimoine du foyer)");
 
@@ -793,7 +808,7 @@ export function evaluerStrategies(entree: {
           const ecartMin = Math.max(0, droitsPPAvecAbattement - droitsNP);
           const ecartMax = Math.max(0, droitsPPSansAbattement - droitsNP);
           gain = { min: ecartMin, max: ecartMax, unite: "unique" };
-          gainDetail = `À ${ageDeclarant} ans, l'usufruit conservé vaut ${Math.round(usufruitViager(ageDeclarant) * 100)} % : les droits portent sur ${EUROS(assiette)} au lieu de ${EUROS(valeur)} (bien illustratif${prixConnus.length > 0 ? "" : " : patrimoine déclaré"}). Droits estimés : ${EUROS(droitsNP)} en nue-propriété, contre ${EUROS(droitsPPAvecAbattement)} (abattements intacts) à ${EUROS(droitsPPSansAbattement)} (abattements consommés) en pleine propriété à la succession — art. 777 et 779 CGI.`;
+          gainDetail = `À ${ageDeclarant} ans, l'usufruit conservé vaut ${Math.round(usufruitViager(ageDeclarant) * 100)} % : les droits portent sur ${EUROS(assiette)} au lieu de ${EUROS(valeur)} (${valeurDepuisPatrimoine ? "patrimoine immobilier déclaré, à défaut d'une valeur de bien plus précise" : "bien illustratif : le plus grand de vos biens suivis"}). Droits estimés : ${EUROS(droitsNP)} en nue-propriété, contre ${EUROS(droitsPPAvecAbattement)} (abattements intacts) à ${EUROS(droitsPPSansAbattement)} (abattements consommés) en pleine propriété à la succession — art. 777 et 779 CGI.`;
         }
 
         const declencheurs = [
@@ -904,6 +919,36 @@ export function evaluerStrategies(entree: {
               "Donner un bien avant de le vendre purge la plus-value latente : le donataire revend au prix reçu, sans plus-value imposable.",
           };
         }
+        // Chiffrage réel quand des simulations de revente sont enregistrées :
+        // l'impôt de plus-value simulé des biens concernés est exactement le
+        // montant que la donation purgerait.
+        const idsAnciens = new Set(biensAnciens.map((b) => b.id));
+        const simsConcernees = impotsRevente.filter(
+          (s) => idsAnciens.has(s.bienId) && s.impotTotal > 0
+        );
+        const impotPurgeable = simsConcernees.reduce(
+          (somme, s) => somme + s.impotTotal,
+          0
+        );
+        const nomsSimules = biensAnciens
+          .filter((b) => simsConcernees.some((s) => s.bienId === b.id))
+          .map((b) => b.nom ?? "bien sans nom");
+        const gainDonation: SixChamps["gain"] =
+          impotPurgeable > 0
+            ? {
+                min: arrondi(impotPurgeable),
+                max: arrondi(impotPurgeable),
+                unite: "unique",
+              }
+            : null;
+        const gainDetailDonation =
+          impotPurgeable > 0
+            ? `D'après ${simsConcernees.length > 1 ? "vos simulations de revente enregistrées" : "votre simulation de revente enregistrée"} (${nomsSimules.join(
+                ", "
+              )}), l'impôt de plus-value purgé par une donation avant cession serait d'environ ${EUROS(
+                impotPurgeable
+              )} (IR 19 % + prélèvements sociaux 17,2 % + surtaxe éventuelle, après abattements). C'est exactement ce montant que la donation efface — à mettre en face des droits de donation éventuels.`
+            : "Le gain = l'impôt de plus-value purgé (19 % + 17,2 % après abattements). Chiffrez-le avec la simulation de revente de la fiche du bien concerné (et enregistrez-la : le montant s'affichera ici) : c'est exactement ce montant que la donation efface.";
         return {
           statut: "a_etudier",
           declencheurs: [
@@ -913,9 +958,8 @@ export function evaluerStrategies(entree: {
           ],
           manques: [],
           champs: {
-            gain: null,
-            gainDetail:
-              "Le gain = l'impôt de plus-value purgé (19 % + 17,2 % après abattements). Chiffrez-le avec la simulation de revente de la fiche du bien concerné : c'est exactement ce montant que la donation efface.",
+            gain: gainDonation,
+            gainDetail: gainDetailDonation,
             coutEuros:
               "Droits de donation éventuels (au-delà des abattements de 100 000 €) + acte notarié — souvent inférieurs à l'impôt purgé.",
             coutTemps: "Quelques semaines, à caler AVANT tout compromis.",

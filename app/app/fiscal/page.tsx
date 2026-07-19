@@ -10,6 +10,7 @@ import type { RegleFiscale } from "@/lib/moteur/checklist";
 import {
   evaluerStrategies,
   profilFoyerRenseigne,
+  type ImpotReventeSimule,
 } from "@/lib/moteur/strategies";
 import { construirePlanAction } from "@/lib/moteur/plan-action";
 import { estPremium } from "@/lib/premium";
@@ -22,7 +23,7 @@ export const metadata: Metadata = {
 
 export default async function PageFiscal() {
   const supabase = await createClient();
-  const [{ data }, { data: profilData }, { data: reglesData }] =
+  const [{ data }, { data: profilData }, { data: reglesData }, { data: simsData }] =
     await Promise.all([
       supabase
         .from("biens")
@@ -36,6 +37,13 @@ export default async function PageFiscal() {
         )
         .eq("annee", ANNEE_FISCALE)
         .order("ordre"),
+      // Simulations de revente : chiffrent « donation avant cession »
+      // (l'impôt de plus-value simulé = le montant purgeable).
+      supabase
+        .from("simulations")
+        .select("bien_id, resultat, created_at")
+        .eq("type", "revente")
+        .order("created_at", { ascending: false }),
     ]);
 
   const biens = (data ?? []) as Bien[];
@@ -54,12 +62,28 @@ export default async function PageFiscal() {
   // renseigné, MÊME sans bien (35 bis, PER, arbitrage enfant... n'en dépendent
   // pas). C'est la vue qui centralise toute l'optimisation.
   const profilRenseigne = profilFoyerRenseigne(profil);
+  // Dernière simulation de revente par bien (la requête est triée du plus
+  // récent au plus ancien : la première occurrence gagne).
+  const impotsRevente: ImpotReventeSimule[] = [];
+  const biensVus = new Set<string>();
+  for (const s of (simsData ?? []) as {
+    bien_id: string;
+    resultat: Record<string, unknown> | null;
+  }[]) {
+    if (biensVus.has(s.bien_id)) continue;
+    biensVus.add(s.bien_id);
+    const impot = s.resultat?.impot_total;
+    if (typeof impot === "number" && Number.isFinite(impot) && impot > 0) {
+      impotsRevente.push({ bienId: s.bien_id, impotTotal: impot });
+    }
+  }
   const strategies = profilRenseigne
     ? evaluerStrategies({
         biens,
         profil,
         consolidation: foncier,
         regles: reglesFoyer,
+        impotsRevente,
       })
     : [];
 

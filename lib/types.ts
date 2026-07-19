@@ -11,7 +11,19 @@ export type DispositifFiscal =
   | "aucun"
   | "pinel"
   | "denormandie"
-  | "loc_avantages";
+  | "loc_avantages"
+  | "bailleur_prive";
+
+/* Statut du bailleur privé (art. 47 LF 2026) — miroirs des CHECK de 0011. */
+export const VALEURS_BP_NIVEAU_LOYER = [
+  "intermediaire",
+  "social",
+  "tres_social",
+] as const;
+export type BpNiveauLoyer = (typeof VALEURS_BP_NIVEAU_LOYER)[number];
+
+export const VALEURS_BP_ETAT_LOGEMENT = ["neuf", "ancien_rehabilite"] as const;
+export type BpEtatLogement = (typeof VALEURS_BP_ETAT_LOGEMENT)[number];
 /** Sous-type de meublé (LMNP), conditionne le plafond et l'abattement micro-BIC. */
 export type TypeLocationMeublee =
   | "longue_duree"
@@ -116,6 +128,9 @@ export interface Bien {
   assurance_gli_annuelle: number | null;
   /** Travaux de rénovation énergétique de l'année : déficit + plafond majoré 21 400 €. */
   travaux_renovation_energetique: number | null;
+  /** Statut du bailleur privé (0011) : renseignés si dispositif_fiscal = 'bailleur_prive'. */
+  bp_niveau_loyer: BpNiveauLoyer | null;
+  bp_etat_logement: BpEtatLogement | null;
 
   // Meublé (LMNP, régime BIC) — actif quand location_meublee = true
   type_location_meublee: TypeLocationMeublee | null;

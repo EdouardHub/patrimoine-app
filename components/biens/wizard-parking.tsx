@@ -16,6 +16,8 @@ import type {
   ClasseDpe,
   DispositifFiscal,
   TypeLocationMeublee,
+  BpNiveauLoyer,
+  BpEtatLogement,
 } from "@/lib/types";
 import { nomType, libelleType } from "@/lib/moteur/famille";
 import { parseMontant, formatEuros } from "@/lib/format";
@@ -111,6 +113,8 @@ interface FormEtat {
   classe_dpe: ClasseDpe | "";
   zone_encadrement: boolean;
   dispositif_fiscal: DispositifFiscal;
+  bp_niveau_loyer: BpNiveauLoyer | "";
+  bp_etat_logement: BpEtatLogement | "";
   location_meublee: boolean;
   assurance_gli_annuelle: string;
   travaux_renovation_energetique: string;
@@ -222,6 +226,8 @@ function etatInitial(bien?: Bien | null, profil?: Profil | null): FormEtat {
     classe_dpe: bien?.classe_dpe ?? "",
     zone_encadrement: bien?.zone_encadrement ?? false,
     dispositif_fiscal: bien?.dispositif_fiscal ?? "aucun",
+    bp_niveau_loyer: bien?.bp_niveau_loyer ?? "",
+    bp_etat_logement: bien?.bp_etat_logement ?? "",
     location_meublee: bien?.location_meublee ?? false,
     assurance_gli_annuelle: versSaisie(bien?.assurance_gli_annuelle),
     travaux_renovation_energetique: versSaisie(
@@ -425,6 +431,18 @@ export function WizardParking({
         zone_encadrement: d.type === "appartement" ? d.zone_encadrement : false,
         dispositif_fiscal:
           d.type === "appartement" ? d.dispositif_fiscal : "aucun",
+        bp_niveau_loyer:
+          d.type === "appartement" &&
+          d.dispositif_fiscal === "bailleur_prive" &&
+          d.bp_niveau_loyer !== ""
+            ? d.bp_niveau_loyer
+            : null,
+        bp_etat_logement:
+          d.type === "appartement" &&
+          d.dispositif_fiscal === "bailleur_prive" &&
+          d.bp_etat_logement !== ""
+            ? d.bp_etat_logement
+            : null,
         location_meublee: d.type === "appartement" ? d.location_meublee : false,
         assurance_gli_annuelle:
           d.type === "appartement" ? versNombre(d.assurance_gli_annuelle) : null,
@@ -1275,7 +1293,7 @@ export function WizardParking({
                     id="dispositif_fiscal"
                     label="Dispositif de défiscalisation en cours ?"
                     facultatif
-                    aide="Un engagement Pinel, Denormandie ou Loc'Avantages impose des plafonds de loyer et de ressources à respecter."
+                    aide="Un engagement Pinel, Denormandie, Loc'Avantages ou le statut du bailleur privé (amortissement, LF 2026) impose des plafonds de loyer et de ressources à respecter."
                   >
                     <select
                       id="dispositif_fiscal"
@@ -1292,8 +1310,78 @@ export function WizardParking({
                       <option value="pinel">Pinel (engagement en cours)</option>
                       <option value="denormandie">Denormandie</option>
                       <option value="loc_avantages">Loc&apos;Avantages</option>
+                      <option value="bailleur_prive">
+                        Statut du bailleur privé (amortissement, LF 2026)
+                      </option>
                     </select>
                   </Champ>
+                  {d.dispositif_fiscal === "bailleur_prive" && (
+                    <>
+                      <NoteFiscale>
+                        Réservé aux appartements nus achetés en immeuble
+                        collectif entre le 21/02/2026 et le 31/12/2028, classe
+                        DPE A ou B (neuf, ou ancien avec travaux d&apos;au
+                        moins 30 % du prix), loués 9 ans minimum sous plafonds
+                        de loyer et de ressources. Passage obligatoire au
+                        régime réel. Les deux champs ci-dessous précisent le
+                        chiffrage de l&apos;amortissement.
+                      </NoteFiscale>
+                      <Champ
+                        id="bp_niveau_loyer"
+                        label="Niveau de loyer conventionné"
+                        facultatif
+                        aide="Intermédiaire ≈ 15 % sous le marché (plafond 8 000 €/an en neuf), social ≈ 30 % (10 000 €), très social ≈ 45 % (12 000 €). L'ancien réhabilité est plafonné à 10 700 €/an quel que soit le niveau."
+                      >
+                        <select
+                          id="bp_niveau_loyer"
+                          value={d.bp_niveau_loyer}
+                          onChange={(e) =>
+                            maj(
+                              "bp_niveau_loyer",
+                              e.target.value as BpNiveauLoyer | ""
+                            )
+                          }
+                          className="champ-input appearance-none"
+                        >
+                          <option value="">Je ne sais pas encore</option>
+                          <option value="intermediaire">
+                            Intermédiaire (amortissement 3,5 % neuf / 3 %
+                            ancien)
+                          </option>
+                          <option value="social">
+                            Social (4,5 % neuf / 3,5 % ancien)
+                          </option>
+                          <option value="tres_social">
+                            Très social (5,5 % neuf / 4 % ancien)
+                          </option>
+                        </select>
+                      </Champ>
+                      <Champ
+                        id="bp_etat_logement"
+                        label="Neuf ou ancien réhabilité ?"
+                        facultatif
+                        aide="Neuf : achevé récemment, normes environnementales (classe A/B par construction). Ancien réhabilité : travaux d'au moins 30 % du prix d'acquisition atteignant la classe A ou B."
+                      >
+                        <select
+                          id="bp_etat_logement"
+                          value={d.bp_etat_logement}
+                          onChange={(e) =>
+                            maj(
+                              "bp_etat_logement",
+                              e.target.value as BpEtatLogement | ""
+                            )
+                          }
+                          className="champ-input appearance-none"
+                        >
+                          <option value="">Je ne sais pas encore</option>
+                          <option value="neuf">Neuf</option>
+                          <option value="ancien_rehabilite">
+                            Ancien réhabilité
+                          </option>
+                        </select>
+                      </Champ>
+                    </>
+                  )}
                 </>
               )}
 

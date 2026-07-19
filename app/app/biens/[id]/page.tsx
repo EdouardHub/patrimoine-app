@@ -415,7 +415,7 @@ export default async function PageFicheBien({
       {meuble ? (
         <ComparateurBic c={comparaisonBic!} />
       ) : (
-        <ComparateurRegimes c={comparaison!} />
+        <ComparateurRegimes c={comparaison!} bien={bien} />
       )}
       <ChecklistOptimisation
         items={checklist}
