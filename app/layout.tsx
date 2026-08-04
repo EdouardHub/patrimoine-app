@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { URL_SITE } from "@/lib/site";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -20,7 +21,8 @@ const DESCRIPTION =
 export const metadata: Metadata = {
   // metadataBase : rend absolues les URLs des images de partage (OG/Twitter),
   // générées automatiquement depuis app/opengraph-image.png et twitter-image.png.
-  metadataBase: new URL("https://patrimoine-app-opal.vercel.app"),
+  // Le domaine vient de lib/site.ts, partagé avec le sitemap et le robots.txt.
+  metadataBase: new URL(URL_SITE),
   applicationName: "Mes biens",
   title: TITRE,
   description: DESCRIPTION,
