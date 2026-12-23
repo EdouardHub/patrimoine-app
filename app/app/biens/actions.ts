@@ -3,373 +3,244 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import type {
-  RegimeFiscal,
-  ModeAcquisition,
-  ModeDetention,
-  TypeBien,
-  UsageBien,
-  ClasseDpe,
-  DispositifFiscal,
-  TypeLocationMeublee,
-  BpNiveauLoyer,
-  BpEtatLogement,
-} from "@/lib/types";
+import { Lecteur, type Resultat } from "@/lib/saisie";
+import { ajouterMois, aujourdhui } from "@/lib/dates";
+import { formatEuros } from "@/lib/format";
+import { estCourteDuree } from "@/lib/moteur/famille";
 import {
-  VALEURS_BP_NIVEAU_LOYER,
   VALEURS_BP_ETAT_LOGEMENT,
+  VALEURS_BP_NIVEAU_LOYER,
+  type Bien,
+  type Evenement,
 } from "@/lib/types";
 
-/*
-  Payload envoyé par le wizard : nombres déjà parsés côté client (null = non
-  renseigné). On re-valide tout ici, un Server Action est appelable par
-  n'importe quelle requête POST.
-*/
-export interface PayloadBien {
-  id?: string; // présent = modification
-  bien: {
-    type: TypeBien;
-    usage_principal: UsageBien;
-    nom: string;
-    adresse: string | null;
-    ville: string | null;
-    code_postal: string | null;
-    en_copropriete: boolean;
-    mode_acquisition: ModeAcquisition;
-    mode_detention: ModeDetention;
-    quote_part: number | null;
-    actuellement_loue: boolean;
+const DPE = ["A", "B", "C", "D", "E", "F", "G"] as const;
+const DISPOSITIFS = [
+  "aucun",
+  "pinel",
+  "denormandie",
+  "loc_avantages",
+  "bailleur_prive",
+] as const;
+const MEUBLES = [
+  "longue_duree",
+  "tourisme_classe",
+  "tourisme_non_classe",
+] as const;
 
-    surface_m2: number | null;
-    classe_dpe: ClasseDpe | null;
-    zone_encadrement: boolean;
-    dispositif_fiscal: DispositifFiscal;
-    bp_niveau_loyer: BpNiveauLoyer | null;
-    bp_etat_logement: BpEtatLogement | null;
-    location_meublee: boolean;
-    assurance_gli_annuelle: number | null;
-    travaux_renovation_energetique: number | null;
-    type_location_meublee: TypeLocationMeublee | null;
-    valeur_mobilier: number | null;
-    part_terrain_pct: number | null;
-
-    prix_achat: number | null;
-    date_achat: string | null;
-    frais_notaire: number | null;
-    frais_agence: number | null;
-
-    credit: boolean;
-    credit_montant: number | null;
-    credit_taux: number | null;
-    credit_duree_mois: number | null;
-    credit_mensualite: number | null;
-    credit_interets_annuels: number | null;
-    credit_assurance_annuelle: number | null;
-
-    loyer_mensuel: number | null;
-    charges_recuperables_mensuelles: number | null;
-    regime_actuel: RegimeFiscal;
-    regime_reel_depuis: string | null;
-    loue_avec_logement: boolean;
-    services_fournis: boolean;
-    location_courte_duree: boolean;
-
-    taxe_fonciere: number | null;
-    charges_copro_annuelles: number | null;
-    assurance_pno_annuelle: number | null;
-    travaux_annuels: number | null;
-    frais_gestion_annuels: number | null;
-  };
-  profil: {
-    tmi: number | null;
-    revenus_fonciers_foyer: number | null;
-    patrimoine_immo_total: number | null;
-  };
-}
-
-type ResultatEnregistrement =
-  | { ok: true; id: string }
-  | { ok: false; erreur: string };
-
-function montant(v: unknown, max = 100_000_000): number | null {
-  if (typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > max) {
-    return null;
-  }
-  return v;
-}
-
-function texte(v: unknown, maxLongueur = 200): string | null {
-  if (typeof v !== "string") return null;
-  const t = v.trim();
-  return t === "" ? null : t.slice(0, maxLongueur);
-}
-
-function dateIso(v: unknown): string | null {
-  if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
-  return v;
-}
-
-const TMI_VALIDES = [0, 0.11, 0.3, 0.41, 0.45];
-
+/** Crée ou met à jour une fiche. Seul le nom est exigé ; les colonnes écrites sont listées une à une. */
 export async function enregistrerBien(
-  payload: PayloadBien
-): Promise<ResultatEnregistrement> {
+  donnees: FormData
+): Promise<Resultat<{ id: string }>> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  if (!user) return { ok: false, erreur: "Session expirée. Reconnectez-vous." };
 
-  if (!user) {
-    return { ok: false, erreur: "Session expirée. Reconnectez-vous." };
-  }
+  const l = new Lecteur(donnees);
+  const modele =
+    l.choix("modele", ["parking", "garage", "box", "appartement", "meuble"]) ??
+    "parking";
+  const meuble = modele === "meuble";
+  const appartement = meuble || modele === "appartement";
+  const type = meuble ? "appartement" : modele;
+  const detention =
+    l.choix("mode_detention", ["direct", "indivision", "societe"]) ?? "direct";
+  const acquisition =
+    l.choix("mode_acquisition", ["achat", "succession", "donation"]) ?? "achat";
+  const credit = l.coche("credit");
+  const loue = l.coche("actuellement_loue");
+  const dispositif = appartement && !meuble
+    ? (l.choix("dispositif_fiscal", DISPOSITIFS) ?? "aucun")
+    : "aucun";
+  const bailleurPrive = dispositif === "bailleur_prive";
+  const duree = credit ? l.montant("credit_duree_annees", 50) : null;
 
-  const b = payload.bien;
-  const nom = texte(b.nom);
-  if (!nom) {
-    return { ok: false, erreur: "Donnez un nom à ce bien." };
-  }
-
-  const credit = b.credit === true;
-  const regime: RegimeFiscal = b.regime_actuel === "reel" ? "reel" : "micro";
-  const typeBien: TypeBien =
-    b.type === "garage" || b.type === "box" || b.type === "appartement"
-      ? b.type
-      : "parking";
-  const estAppart = typeBien === "appartement";
-  const estMeuble = estAppart && b.location_meublee === true;
-  const MEUBLE_VALIDES: TypeLocationMeublee[] = [
-    "longue_duree",
-    "tourisme_classe",
-    "tourisme_non_classe",
-  ];
-  const typeMeuble: TypeLocationMeublee | null =
-    estMeuble &&
-    b.type_location_meublee != null &&
-    MEUBLE_VALIDES.includes(b.type_location_meublee)
-      ? b.type_location_meublee
-      : estMeuble
-        ? "longue_duree"
-        : null;
-  // L'usage (TVA stationnement/stockage) ne concerne que garage/box.
-  const usage: UsageBien =
-    (typeBien === "garage" || typeBien === "box") &&
-    (b.usage_principal === "stockage" || b.usage_principal === "mixte")
-      ? b.usage_principal
-      : "stationnement";
-  const DPE_VALIDES: ClasseDpe[] = ["A", "B", "C", "D", "E", "F", "G"];
-  const classeDpe: ClasseDpe | null =
-    estAppart && b.classe_dpe != null && DPE_VALIDES.includes(b.classe_dpe)
-      ? b.classe_dpe
-      : null;
-  const DISPO_VALIDES: DispositifFiscal[] = [
-    "aucun",
-    "pinel",
-    "denormandie",
-    "loc_avantages",
-    "bailleur_prive",
-  ];
-  const dispositif: DispositifFiscal =
-    estAppart && DISPO_VALIDES.includes(b.dispositif_fiscal)
-      ? b.dispositif_fiscal
-      : "aucun";
-  // Champs compagnons du statut du bailleur privé : sans objet hors du statut.
-  const estBailleurPrive = dispositif === "bailleur_prive";
-  const bpNiveau: BpNiveauLoyer | null =
-    estBailleurPrive &&
-    b.bp_niveau_loyer != null &&
-    VALEURS_BP_NIVEAU_LOYER.includes(b.bp_niveau_loyer)
-      ? b.bp_niveau_loyer
-      : null;
-  const bpEtat: BpEtatLogement | null =
-    estBailleurPrive &&
-    b.bp_etat_logement != null &&
-    VALEURS_BP_ETAT_LOGEMENT.includes(b.bp_etat_logement)
-      ? b.bp_etat_logement
-      : null;
-  const modeAcquisition: ModeAcquisition =
-    b.mode_acquisition === "succession" || b.mode_acquisition === "donation"
-      ? b.mode_acquisition
-      : "achat";
-  const modeDetention: ModeDetention =
-    b.mode_detention === "indivision" || b.mode_detention === "societe"
-      ? b.mode_detention
-      : "direct";
-  const quotePartSaisie = montant(b.quote_part, 100);
-  const quotePart =
-    modeDetention === "indivision" &&
-    quotePartSaisie != null &&
-    quotePartSaisie > 0
-      ? quotePartSaisie
-      : 100;
-
-  // Liste blanche explicite : seules ces colonnes sont écrites.
   const ligne = {
-    type: typeBien,
-    usage_principal: usage,
-    nom,
-    adresse: texte(b.adresse),
-    ville: texte(b.ville, 100),
-    code_postal: texte(b.code_postal, 10),
-    en_copropriete: b.en_copropriete === true,
-    mode_acquisition: modeAcquisition,
-    mode_detention: modeDetention,
-    quote_part: quotePart,
-    actuellement_loue: b.actuellement_loue !== false,
+    type,
+    location_meublee: meuble,
+    nom: l.texte("nom"),
+    adresse: l.texte("adresse"),
+    ville: l.texte("ville", 100),
+    code_postal: l.texte("code_postal", 10),
+    en_copropriete: l.coche("en_copropriete"),
+    mode_detention: detention,
+    quote_part:
+      detention === "indivision" ? (l.montant("quote_part", 100) || 100) : 100,
+    usage_principal:
+      type === "garage" || type === "box"
+        ? (l.choix("usage_principal", ["stationnement", "stockage", "mixte"]) ??
+          "stationnement")
+        : "stationnement",
+    surface_m2: appartement ? l.montant("surface_m2", 10_000) : null,
+    classe_dpe: appartement ? l.choix("classe_dpe", DPE) : null,
+    dpe_date: appartement ? l.date("dpe_date") : null,
+    zone_encadrement: appartement && l.coche("zone_encadrement"),
 
-    surface_m2: estAppart ? montant(b.surface_m2, 10_000) : null,
-    classe_dpe: classeDpe,
-    zone_encadrement: estAppart && b.zone_encadrement === true,
-    dispositif_fiscal: dispositif,
-    bp_niveau_loyer: bpNiveau,
-    bp_etat_logement: bpEtat,
-    location_meublee: estAppart && b.location_meublee === true,
-    assurance_gli_annuelle: estAppart
-      ? montant(b.assurance_gli_annuelle)
-      : null,
-    // Le déficit majoré (21 400 €) ne vise que la location nue d'habitation.
-    travaux_renovation_energetique:
-      estAppart && !estMeuble
-        ? montant(b.travaux_renovation_energetique)
-        : null,
-    // Champs meublé (LMNP, BIC).
-    type_location_meublee: typeMeuble,
-    valeur_mobilier: estMeuble ? montant(b.valeur_mobilier) : null,
-    part_terrain_pct: estMeuble ? montant(b.part_terrain_pct, 100) : null,
-
-    prix_achat: montant(b.prix_achat),
-    date_achat: dateIso(b.date_achat),
-    frais_notaire: montant(b.frais_notaire),
-    // Les frais d'agence n'existent qu'à l'achat.
-    frais_agence:
-      modeAcquisition === "achat" ? montant(b.frais_agence) : null,
+    mode_acquisition: acquisition,
+    prix_achat: l.montant("prix_achat"),
+    date_achat: l.date("date_achat"),
+    frais_notaire: l.montant("frais_notaire"),
+    frais_agence: acquisition === "achat" ? l.montant("frais_agence") : null,
 
     credit,
-    credit_montant: credit ? montant(b.credit_montant) : null,
-    credit_taux: credit ? montant(b.credit_taux, 30) : null,
-    credit_duree_mois: credit
-      ? (() => {
-          const m = montant(b.credit_duree_mois, 600);
-          return m == null ? null : Math.round(m);
-        })()
-      : null,
-    credit_mensualite: credit ? montant(b.credit_mensualite) : null,
-    credit_interets_annuels: credit ? montant(b.credit_interets_annuels) : null,
+    credit_montant: credit ? l.montant("credit_montant") : null,
+    credit_taux: credit ? l.montant("credit_taux", 30) : null,
+    credit_duree_mois: duree ? Math.round(duree * 12) : null,
+    credit_date_debut: credit ? l.date("credit_date_debut") : null,
+    credit_mensualite: credit ? l.montant("credit_mensualite") : null,
     credit_assurance_annuelle: credit
-      ? montant(b.credit_assurance_annuelle)
+      ? l.montant("credit_assurance_annuelle")
       : null,
+    credit_crd: credit ? l.montant("credit_crd") : null,
+    credit_crd_date: credit ? l.date("credit_crd_date") : null,
 
-    loyer_mensuel: montant(b.loyer_mensuel),
-    charges_recuperables_mensuelles: montant(b.charges_recuperables_mensuelles),
-    regime_actuel: regime,
-    regime_reel_depuis: regime === "reel" ? dateIso(b.regime_reel_depuis) : null,
-    loue_avec_logement: b.loue_avec_logement === true,
-    services_fournis: b.services_fournis === true,
-    location_courte_duree: b.location_courte_duree === true,
+    actuellement_loue: loue,
+    loyer_mensuel: l.montant("loyer_mensuel", 1_000_000),
+    charges_recuperables_mensuelles: l.montant(
+      "charges_recuperables_mensuelles",
+      1_000_000
+    ),
+    bail_locataire: loue ? l.texte("bail_locataire") : null,
+    bail_debut: loue ? l.date("bail_debut") : null,
+    bail_fin: loue ? l.date("bail_fin") : null,
+    bail_depot: loue ? l.montant("bail_depot") : null,
+    bail_irl: loue ? l.texte("bail_irl", 20) : null,
 
-    taxe_fonciere: montant(b.taxe_fonciere),
-    charges_copro_annuelles: montant(b.charges_copro_annuelles),
-    assurance_pno_annuelle: montant(b.assurance_pno_annuelle),
-    travaux_annuels: montant(b.travaux_annuels),
-    frais_gestion_annuels: montant(b.frais_gestion_annuels),
+    taxe_fonciere: l.montant("taxe_fonciere"),
+    charges_copro_annuelles: l.montant("charges_copro_annuelles"),
+    assurance_pno_annuelle: l.montant("assurance_pno_annuelle"),
+    assurance_gli_annuelle: appartement
+      ? l.montant("assurance_gli_annuelle")
+      : null,
+    travaux_annuels: l.montant("travaux_annuels"),
+    frais_gestion_annuels: l.montant("frais_gestion_annuels"),
+
+    dispositif_fiscal: dispositif,
+    bp_niveau_loyer: bailleurPrive
+      ? l.choix("bp_niveau_loyer", VALEURS_BP_NIVEAU_LOYER)
+      : null,
+    bp_etat_logement: bailleurPrive
+      ? l.choix("bp_etat_logement", VALEURS_BP_ETAT_LOGEMENT)
+      : null,
+    services_fournis: !appartement && l.coche("services_fournis"),
+    type_location_meublee: meuble
+      ? (l.choix("type_location_meublee", MEUBLES) ?? "longue_duree")
+      : null,
+    valeur_mobilier: meuble ? l.montant("valeur_mobilier") : null,
+    part_terrain_pct: meuble ? l.montant("part_terrain_pct", 100) : null,
+    amortissement_annuel: meuble ? l.montant("amortissement_annuel") : null,
+    amortissements_deduits:
+      meuble || bailleurPrive ? l.montant("amortissements_deduits") : null,
   };
 
-  let bienId: string;
-
-  if (payload.id) {
-    // RLS garantit qu'on ne peut modifier que ses propres biens.
-    const { data, error } = await supabase
-      .from("biens")
-      .update(ligne)
-      .eq("id", payload.id)
-      .select("id")
-      .single();
-    if (error || !data) {
-      return { ok: false, erreur: "Impossible d'enregistrer les modifications." };
-    }
-    bienId = data.id;
-  } else {
-    const { data, error } = await supabase
-      .from("biens")
-      .insert({ ...ligne, user_id: user.id })
-      .select("id")
-      .single();
-    if (error || !data) {
-      return { ok: false, erreur: "Impossible d'enregistrer ce bien." };
-    }
-    bienId = data.id;
+  l.exiger("nom", ligne.nom, "Donnez un nom à ce bien.");
+  if ((ligne.credit_crd == null) !== (ligne.credit_crd_date == null)) {
+    l.erreurs[ligne.credit_crd == null ? "credit_crd" : "credit_crd_date"] =
+      "Le capital relevé va avec sa date.";
   }
-
-  const tmi =
-    typeof payload.profil.tmi === "number" &&
-    TMI_VALIDES.includes(payload.profil.tmi)
-      ? payload.profil.tmi
-      : null;
-
-  const { error: erreurProfil } = await supabase.from("profils").upsert(
-    {
-      user_id: user.id,
-      tmi,
-      revenus_fonciers_foyer: montant(payload.profil.revenus_fonciers_foyer),
-      patrimoine_immo_total: montant(payload.profil.patrimoine_immo_total),
-    },
-    { onConflict: "user_id" }
-  );
-  if (erreurProfil) {
-    // Le bien est enregistré, le profil non : on le signale sans bloquer.
-    revalidatePath("/app", "layout");
-    return {
-      ok: false,
-      erreur:
-        "Le bien est enregistré, mais les informations du foyer n'ont pas pu l'être. Réessayez depuis la modification du bien.",
-    };
+  if (ligne.bail_debut && ligne.bail_fin && ligne.bail_fin < ligne.bail_debut) {
+    l.erreurs.bail_fin = "Le terme précède le début du bail.";
   }
+  if (!l.valide) return l.refus();
 
+  const id = l.texte("id");
+  const { data: avant } = id
+    ? await supabase.from("biens").select("*").eq("id", id).maybeSingle()
+    : { data: null };
+
+  const { data, error } = await (id
+    ? supabase.from("biens").update(ligne).eq("id", id)
+    : supabase.from("biens").insert({ ...ligne, user_id: user.id })
+  )
+    .select("id")
+    .single();
+  if (error || !data) {
+    console.error(error?.message);
+    return { ok: false, erreur: "L'enregistrement n'a pas abouti. Réessayez." };
+  }
+  const depart: Depart[] | null =
+    avant && departDe(avant as Bien, ligne, l.date("depart_le"));
+  if (depart) {
+    const { error: e } = await supabase
+      .from("evenements")
+      .insert(depart.map((x) => ({ ...x, bien_id: data.id, user_id: user.id })));
+    // La fiche est enregistrée : une ligne de calendrier perdue ne l'annule pas.
+    if (e) console.error(e.message);
+  }
   revalidatePath("/app", "layout");
-  return { ok: true, id: bienId };
+  return { ok: true, id: data.id };
 }
 
-const TYPES_SIMULATION = ["achat", "revente", "regime"] as const;
-export type TypeSimulation = (typeof TYPES_SIMULATION)[number];
+/**
+ * Le locataire change ou s'en va : la fiche ne garde que l'actuel, le calendrier
+ * garde le précédent et date la restitution de son dépôt. Une simple correction
+ * de nom ou de date n'est pas un départ.
+ */
+type Depart = Pick<
+  Evenement,
+  "type" | "debut" | "fin" | "personne" | "libelle"
+>;
 
-/** Sauvegarde une simulation (revente, régime) rattachée à un bien. */
-export async function enregistrerSimulation(entree: {
-  bienId: string;
-  type: TypeSimulation;
-  params: Record<string, unknown>;
-  resultat: Record<string, unknown>;
-}): Promise<{ ok: boolean }> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user || !TYPES_SIMULATION.includes(entree.type)) return { ok: false };
+function departDe(
+  avant: Bien,
+  apres: Pick<Bien, "actuellement_loue" | "bail_debut" | "bail_locataire">,
+  /** Saisi quand la case « Loué actuellement » vient d'être décochée. */
+  departLe: string | null
+): Depart[] | null {
+  if (!avant.actuellement_loue || !avant.bail_debut || estCourteDuree(avant)) {
+    return null;
+  }
+  const parti = !apres.actuellement_loue;
+  const remplace =
+    apres.bail_debut != null &&
+    apres.bail_debut > avant.bail_debut &&
+    apres.bail_locataire !== avant.bail_locataire;
+  if (!parti && !remplace) return null;
 
-  const { error } = await supabase.from("simulations").insert({
-    user_id: user.id,
-    bien_id: entree.bienId,
-    type: entree.type,
-    params: entree.params,
-    resultat: entree.resultat,
-  });
-  if (error) return { ok: false };
-
-  revalidatePath(`/app/biens/${entree.bienId}/simulations`);
-  return { ok: true };
+  const fin = remplace ? apres.bail_debut! : (departLe ?? aujourdhui());
+  if (fin <= avant.bail_debut) return null;
+  const vide = { fin: null, personne: null, libelle: null };
+  return [
+    {
+      ...vide,
+      type: "sejour" as const,
+      debut: avant.bail_debut,
+      fin,
+      personne: avant.bail_locataire,
+    },
+    // Loi du 6 juillet 1989, art. 22 : un mois, deux si l'état des lieux diffère.
+    ...(avant.type === "appartement" && avant.bail_depot
+      ? [
+          {
+            ...vide,
+            type: "echeance" as const,
+            debut: ajouterMois(fin, 1),
+            personne: avant.bail_locataire,
+            libelle: `Dépôt de garantie à rendre, ${formatEuros(avant.bail_depot)} (un mois de plus si l'état des lieux de sortie diffère)`,
+          },
+        ]
+      : []),
+  ];
 }
 
-export async function supprimerBien(formData: FormData) {
-  const id = String(formData.get("id") ?? "");
-  if (!id) return;
-
+export async function supprimerBien(id: string): Promise<Resultat> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/connexion");
-
-  // RLS : la suppression ne touche que les biens du propriétaire.
-  await supabase.from("biens").delete().eq("id", id);
-
+  // RLS : ne touche que les biens du propriétaire. Le suivi part avec la fiche.
+  const { data, error } = await supabase
+    .from("biens")
+    .delete()
+    .eq("id", String(id))
+    .select("id");
+  if (error || !data?.length) {
+    console.error(error?.message);
+    return { ok: false, erreur: "La suppression n'a pas abouti. Réessayez." };
+  }
   revalidatePath("/app", "layout");
-  redirect("/app/biens?toast=bien-supprime");
+  redirect("/app?toast=bien-supprime");
 }

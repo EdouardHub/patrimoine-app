@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, Calculator } from "lucide-react";
-import { ScrollNavbar } from "@/components/ui/scroll-navigation-menu";
-import { Footer } from "@/components/ui/footer";
+import { ArrowRight } from "lucide-react";
+import { Retour } from "@/components/app/en-tete";
+import { MAQUETTE_GUIDE } from "@/components/etabli/maquettes";
+import { Feuille } from "@/components/etabli/matieres";
+import { PagePublique } from "@/components/etabli/page-publique";
+import { Socle } from "@/components/etabli/socle";
+import { LienVerre } from "@/components/etabli/verre";
 import {
   GUIDES,
   guideParSlug,
@@ -47,109 +51,119 @@ export default async function PageGuide({
     ...GUIDES.filter((g) => g.categorie !== guide.categorie),
   ].slice(0, 3);
 
-  return (
-    <>
-      <ScrollNavbar />
-      <main className="flex-1 pt-16">
-        <article className="mx-auto max-w-3xl px-4 pt-14 pb-16 sm:px-6">
-          <Link
-            href={`/guides/${guide.categorie}`}
-            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Guides {cat?.nom ?? ""}
-          </Link>
+  const maquette = MAQUETTE_GUIDE[guide.categorie];
 
-          <h1 className="mt-5 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+  return (
+    <PagePublique>
+      <Retour
+        href={`/guides/${guide.categorie}`}
+        libelle={`Guides ${cat?.nom ?? ""}`}
+      />
+
+      <header className="flex items-end justify-between gap-x-12">
+        <div className="min-w-0">
+          <h1 className="titre entre max-w-[24ch] text-[clamp(1.8rem,3.7vw,3.1rem)]">
             {guide.titre}
           </h1>
-          <p className="mt-3 text-sm text-muted-foreground">
-            Mis à jour le {guide.majLe} · règles fiscales 2026
-          </p>
-
-          {/* Sommaire */}
-          <nav
-            aria-label="Sommaire"
-            className="mt-8 rounded-xl border border-border bg-card p-5"
+          <p
+            className="entre mt-4 text-muted-foreground"
+            style={{ "--i": 1 } as React.CSSProperties}
           >
-            <h2 className="text-xs font-semibold tracking-wide text-zinc-400 uppercase">
-              Au sommaire
-            </h2>
-            <ol className="mt-3 space-y-1.5">
-              {guide.sections.map((section, i) => (
-                <li key={section.id}>
-                  <a
-                    href={`#${section.id}`}
-                    className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-                  >
-                    {i + 1}. {section.titre}
-                  </a>
-                </li>
+            Mis à jour le {guide.majLe}, règles fiscales 2026.
+          </p>
+        </div>
+        <div
+          className={
+            maquette.h > maquette.l
+              ? "w-32 flex-none max-md:hidden"
+              : "w-48 flex-none max-md:hidden"
+          }
+        >
+          <Socle maquette={maquette} reserve priorite tailles="200px" />
+        </div>
+      </header>
+
+      <div className="mt-9 grid gap-x-12 gap-y-6 lg:grid-cols-[15.5rem_minmax(0,1fr)]">
+        {/* Sommaire */}
+        <nav
+          aria-label="Sommaire"
+          className="lg:sticky lg:top-28 lg:self-start"
+        >
+          <h2 className="font-bold">Au sommaire</h2>
+          <ol className="mt-2 border-l-[1.5px] border-border">
+            {guide.sections.map((section) => (
+              <li key={section.id}>
+                <a
+                  href={`#${section.id}`}
+                  className="-ml-[1.5px] flex min-h-11 items-center border-l-[3px] border-transparent py-1.5 pl-4 leading-snug text-muted-foreground transition-colors hover:border-cutter hover:text-foreground"
+                >
+                  {section.titre}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+
+        <div className="min-w-0">
+          <Feuille as="article" className="redaction !max-w-none sm:px-12 sm:py-11">
+            <div className="max-w-[44rem]">
+              {guide.sections.map((section) => (
+                <section
+                  key={section.id}
+                  id={section.id}
+                  className="scroll-mt-28 [&:first-child>h2]:mt-0"
+                >
+                  <h2>{section.titre}</h2>
+                  {section.contenu}
+                </section>
               ))}
-            </ol>
-          </nav>
+              <p className="source mt-12 border-t border-border pt-5">
+                Contenu informatif fondé sur les règles fiscales 2026, ne
+                constituant pas un conseil fiscal ou juridique personnalisé.
+                Sources citées dans le texte : BOFiP, impots.gouv.fr,
+                service-public.fr.
+              </p>
+            </div>
+          </Feuille>
 
-          {/* Sections */}
-          {guide.sections.map((section) => (
-            <section
-              key={section.id}
-              id={section.id}
-              className="mt-10 scroll-mt-24"
-            >
-              <h2 className="text-xl font-semibold tracking-tight">
-                {section.titre}
+          {/* Vers le simulateur */}
+          <section className="a-decouper mt-9 flex flex-wrap items-center justify-between gap-x-10 gap-y-5 p-6 sm:p-9">
+            <div className="max-w-[32rem]">
+              <h2 className="titre text-[clamp(1.4rem,2.4vw,2rem)]">
+                Appliquez ces règles à votre cas
               </h2>
-              {section.contenu}
-            </section>
-          ))}
-
-          {/* CTA simulateur */}
-          <div className="mt-12 rounded-2xl border border-secondary/20 bg-secondary/5 p-6">
-            <h2 className="text-base font-semibold">
-              Appliquez ces règles à votre cas
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Le simulateur calcule la rentabilité d&apos;un parking,
-              d&apos;un garage ou d&apos;un box, nette après impôts, et
-              compare micro-foncier et régime réel sur vos chiffres. Sans
-              inscription.
-            </p>
-            <Link
-              href="/simulateur"
-              className="mt-4 inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-            >
-              <Calculator className="h-4 w-4" />
+              <p className="mt-2.5 text-muted-foreground">
+                Rentabilité nette après impôts et comparaison des deux régimes,
+                sur vos chiffres. Sans inscription.
+              </p>
+            </div>
+            <LienVerre href="/simulateur" icone={<ArrowRight />}>
               Ouvrir le simulateur
-            </Link>
-          </div>
+            </LienVerre>
+          </section>
 
           {/* Autres guides */}
-          <div className="mt-12">
-            <h2 className="text-sm font-semibold">À lire ensuite</h2>
-            <ul className="mt-3 space-y-2">
+          <section className="mt-10">
+            <h2 className="text-xl font-bold">À lire ensuite</h2>
+            <ul className="mt-2 divide-y divide-border border-y border-border">
               {autresGuides.map((g) => (
                 <li key={`${g.categorie}-${g.slug}`}>
                   <Link
                     href={cheminGuide(g)}
-                    className="group flex items-center justify-between gap-4 rounded-lg border border-border bg-card px-4 py-3 text-sm transition-colors hover:border-white/20"
+                    className="group flex min-h-14 items-center justify-between gap-4 py-3 text-lg font-semibold underline-offset-4 hover:underline"
                   >
                     {g.titreCourt}
-                    <ArrowRight className="h-3.5 w-3.5 text-zinc-500 transition-transform group-hover:translate-x-0.5" />
+                    <ArrowRight
+                      aria-hidden="true"
+                      className="size-5 flex-none transition-transform group-hover:translate-x-1"
+                    />
                   </Link>
                 </li>
               ))}
             </ul>
-          </div>
-
-          <p className="mt-10 text-xs text-muted-foreground">
-            Contenu informatif fondé sur les règles fiscales 2026, ne
-            constituant pas un conseil fiscal ou juridique personnalisé.
-            Sources citées dans le texte : BOFiP, impots.gouv.fr,
-            service-public.fr.
-          </p>
-        </article>
-        <Footer />
-      </main>
-    </>
+          </section>
+        </div>
+      </div>
+    </PagePublique>
   );
 }

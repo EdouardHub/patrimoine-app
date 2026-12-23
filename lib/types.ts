@@ -1,6 +1,8 @@
-/** Types miroirs du schéma Supabase (0001_init.sql). */
+/** Types miroirs du schéma Supabase (supabase/migrations). */
 
 export type RegimeFiscal = "micro" | "reel";
+/** « aucun » : première déclaration à venir, le choix reste à faire. */
+export type ChoixRegime = RegimeFiscal | "aucun";
 export type ModeAcquisition = "achat" | "succession" | "donation";
 export type ModeDetention = "direct" | "indivision" | "societe";
 export type TypeBien = "parking" | "garage" | "box" | "appartement";
@@ -30,52 +32,6 @@ export type TypeLocationMeublee =
   | "tourisme_classe"
   | "tourisme_non_classe";
 
-/* ── Profil foyer enrichi (0009) ─────────────────────────────────────────────
-   Les tableaux VALEURS_* sont la source unique côté app (formulaire + action)
-   et le miroir des CHECK SQL de 0009_profil_foyer.sql : toute évolution se
-   fait dans les deux fichiers. */
-
-export const VALEURS_SITUATION_FAMILIALE = ["seul", "couple"] as const;
-export type SituationFamiliale = (typeof VALEURS_SITUATION_FAMILIALE)[number];
-
-export const VALEURS_STATUT_ENFANT = [
-  "mineur",
-  "majeur_rattache",
-  "majeur_detache",
-] as const;
-export type StatutEnfant = (typeof VALEURS_STATUT_ENFANT)[number];
-
-export interface EnfantProfil {
-  annee_naissance: number | null;
-  statut: StatutEnfant;
-  etudiant: boolean;
-}
-
-export const VALEURS_RP_STATUT = ["proprietaire", "locataire"] as const;
-export type RpStatut = (typeof VALEURS_RP_STATUT)[number];
-
-export const VALEURS_AMBITION = [
-  "securiser",
-  "optimiser",
-  "structurer",
-] as const;
-export type Ambition = (typeof VALEURS_AMBITION)[number];
-
-export const VALEURS_TEMPS_DISPONIBLE = [
-  "minimal",
-  "quelques_heures",
-  "investi",
-] as const;
-export type TempsDisponible = (typeof VALEURS_TEMPS_DISPONIBLE)[number];
-
-export const VALEURS_TOLERANCE_ENGAGEMENT = [
-  "reversible",
-  "engagements_ok",
-  "structures_ok",
-] as const;
-export type ToleranceEngagement =
-  (typeof VALEURS_TOLERANCE_ENGAGEMENT)[number];
-
 export interface Bien {
   id: string;
   user_id: string;
@@ -104,11 +60,20 @@ export interface Bien {
   credit_mensualite: number | null;
   credit_interets_annuels: number | null;
   credit_assurance_annuelle: number | null;
+  /** Première échéance ; à défaut, l'échéancier part de la date d'achat. */
+  credit_date_debut: string | null;
+  /** Capital restant dû relevé sur le tableau de la banque, et sa date. */
+  credit_crd: number | null;
+  credit_crd_date: string | null;
+
+  bail_debut: string | null;
+  bail_fin: string | null;
+  bail_locataire: string | null;
+  bail_depot: number | null;
+  bail_irl: string | null;
 
   loyer_mensuel: number | null;
   charges_recuperables_mensuelles: number | null;
-  regime_actuel: RegimeFiscal;
-  regime_reel_depuis: string | null;
   loue_avec_logement: boolean;
   services_fournis: boolean;
   location_courte_duree: boolean;
@@ -122,11 +87,12 @@ export interface Bien {
   // Appartement (loué nu)
   surface_m2: number | null;
   classe_dpe: ClasseDpe | null;
+  dpe_date: string | null;
   zone_encadrement: boolean;
   dispositif_fiscal: DispositifFiscal;
   location_meublee: boolean;
   assurance_gli_annuelle: number | null;
-  /** Travaux de rénovation énergétique de l'année : déficit + plafond majoré 21 400 €. */
+  /** Travaux énergétiques sortant le logement de E, F ou G : relèvent le plafond du déficit foncier. */
   travaux_renovation_energetique: number | null;
   /** Statut du bailleur privé (0011) : renseignés si dispositif_fiscal = 'bailleur_prive'. */
   bp_niveau_loyer: BpNiveauLoyer | null;
@@ -136,42 +102,120 @@ export interface Bien {
   type_location_meublee: TypeLocationMeublee | null;
   valeur_mobilier: number | null;
   part_terrain_pct: number | null;
+  /** Dotation annuelle de la liasse ; à défaut, le moteur l'estime. */
+  amortissement_annuel: number | null;
+  /** Cumul déjà déduit au réel, réintégré à la plus-value. */
+  amortissements_deduits: number | null;
 
   created_at: string;
   updated_at: string;
 }
 
+/** Ce que le calcul fiscal a besoin de savoir du foyer. La table en contient davantage. */
 export interface Profil {
   user_id: string;
   tmi: number | null;
+  /** Loyers nus de tout le foyer, biens non suivis ici compris. */
   revenus_fonciers_foyer: number | null;
-  patrimoine_immo_total: number | null;
-  mode_avance: boolean;
-  /** Gate « Optimisation personnalisée » (0010). Défaut false ; phase 3 = abonnement. */
-  premium: boolean;
+  /** null : jamais renseigné. L'option vaut pour tous les biens de la catégorie. */
+  regime_foncier: ChoixRegime | null;
+  /** Première année de revenus à ce régime ; avant elle, l'autre s'appliquait. */
+  regime_foncier_depuis: number | null;
+  regime_meuble: ChoixRegime | null;
+  regime_meuble_depuis: number | null;
+  /** Année de revenus pour laquelle le régime est gardé malgré l'écart signalé. */
+  regime_foncier_garde: number | null;
+  regime_meuble_garde: number | null;
+}
 
-  // ── Profil foyer enrichi (0009), tout facultatif ──
-  situation_familiale: SituationFamiliale | null;
-  annee_naissance: number | null;
-  annee_naissance_conjoint: number | null;
-  /** jsonb : re-normaliser à l'exécution avant usage (le CHECK SQL ne garantit que le type array). */
-  enfants: EnfantProfil[];
-  /** Revenu imposable de l'avis : s'il est renseigné, la TMI marginale au barème PRIME sur `tmi`. */
-  revenu_imposable_foyer: number | null;
-  rp_statut: RpStatut | null;
-  rp_piece_libre: boolean;
-  /** null = « je ne sais pas » → le moteur affiche la fourchette 159-215 €/m². */
-  rp_zone_idf: boolean | null;
-  rp_piece_surface_m2: number | null;
-  projet_vendre: boolean;
-  projet_acheter: boolean;
-  projet_demenager: boolean;
-  projet_transmettre: boolean;
-  projet_retraite: boolean;
-  ambition: Ambition | null;
-  temps_disponible: TempsDisponible | null;
-  tolerance_engagement: ToleranceEngagement | null;
+/* ── Suivi (0012) ─────────────────────────────────────────────────────────── */
 
-  created_at: string;
-  updated_at: string;
+export const ORIGINES_VALEUR = [
+  "personnelle",
+  "agence",
+  "notaire",
+  "ventes_comparables",
+  "expertise",
+] as const;
+export type OrigineValeur = (typeof ORIGINES_VALEUR)[number];
+
+export interface Valeur {
+  id: string;
+  bien_id: string;
+  date: string;
+  montant: number;
+  origine: OrigineValeur;
+}
+
+/** Un mois de loyer pointé : ce qui était dû, ce qui est arrivé. */
+export interface Loyer {
+  id: string;
+  bien_id: string;
+  /** Premier jour du mois. */
+  mois: string;
+  loyer: number;
+  charges: number;
+  recu: number;
+  recu_le: string | null;
+  /** Somme des séjours du mois, pas un pointage : n'existe pas en base. */
+  calcule?: true;
+}
+
+export const NATURES_DEPENSE = [
+  "taxe_fonciere",
+  "copropriete",
+  "assurance",
+  "gestion",
+  "travaux",
+  "travaux_energie",
+  "fonctionnement",
+  "autre",
+] as const;
+export type NatureDepense = (typeof NATURES_DEPENSE)[number];
+
+export interface Depense {
+  id: string;
+  bien_id: string;
+  date: string;
+  nature: NatureDepense;
+  montant: number;
+  libelle: string | null;
+}
+
+/* ── Calendrier (0013) ────────────────────────────────────────────────────── */
+
+export const TYPES_EVENEMENT = [
+  "sejour",
+  "menage",
+  "entretien",
+  "achat",
+  "visite",
+  "etat_des_lieux",
+  "echeance",
+  "autre",
+] as const;
+export type TypeEvenement = (typeof TYPES_EVENEMENT)[number];
+
+export interface Evenement {
+  id: string;
+  bien_id: string;
+  type: TypeEvenement;
+  debut: string;
+  /** Séjour : jour du départ. */
+  fin: string | null;
+  /** Occupant ou prestataire. */
+  personne: string | null;
+  libelle: string | null;
+  /** Séjour seulement. Pour le reste, la dépense liée fait foi. */
+  montant: number | null;
+  fait: boolean;
+  repete_mois: number | null;
+  depense_id: string | null;
+}
+
+export interface Suivi {
+  valeurs: Valeur[];
+  loyers: Loyer[];
+  depenses: Depense[];
+  evenements: Evenement[];
 }

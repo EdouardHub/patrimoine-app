@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
-import { createClient } from "@/lib/supabase/server";
-import type { Profil } from "@/lib/types";
-import { WizardParking } from "@/components/biens/wizard-parking";
+import { EnTete } from "@/components/app/en-tete";
+import { aujourdhui } from "@/lib/dates";
+import { FormulaireBien } from "@/components/biens/formulaire-bien";
 
-export const metadata: Metadata = {
-  title: "Ajouter un bien — Mes biens",
-};
+export const metadata: Metadata = { title: "Ajouter un bien — Mes biens" };
 
-export default async function PageNouveauBien() {
-  const supabase = await createClient();
-  // Pré-remplit l'étape "Votre foyer" si le profil existe déjà.
-  const { data: profil } = await supabase
-    .from("profils")
-    .select("*")
-    .maybeSingle();
-
-  return <WizardParking profil={profil as Profil | null} />;
+export default function PageNouveauBien() {
+  return (
+    <div>
+      <EnTete
+        retour={{ href: "/app", libelle: "Patrimoine" }}
+        titre="Ajouter un bien"
+        detail="Seul le nom est obligatoire."
+      />
+      <FormulaireBien jour={aujourdhui()} />
+    </div>
+  );
 }

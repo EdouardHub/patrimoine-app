@@ -1,10 +1,13 @@
 "use client";
 
-import * as React from "react";
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { seConnecter, sInscrire, type EtatAuth } from "@/app/(auth)/actions";
+import { MAQUETTES } from "@/components/etabli/maquettes";
+import { Feuille } from "@/components/etabli/matieres";
+import { Socle } from "@/components/etabli/socle";
+import { BoutonVerre } from "@/components/etabli/verre";
 
 const ETAT_INITIAL: EtatAuth = { erreur: null };
 
@@ -14,22 +17,38 @@ interface FormulaireAuthProps {
 }
 
 export function FormulaireAuth({ mode, suivant }: FormulaireAuthProps) {
-  const action = mode === "connexion" ? seConnecter : sInscrire;
-  const [etat, soumettre, enCours] = useActionState(action, ETAT_INITIAL);
-  const [mdpVisible, setMdpVisible] = useState(false);
-
   const estConnexion = mode === "connexion";
+  const [etat, soumettre, enCours] = useActionState(
+    estConnexion ? seConnecter : sInscrire,
+    ETAT_INITIAL
+  );
+  const [mdpVisible, setMdpVisible] = useState(false);
+  // React vide les champs après une action : on garde l'adresse saisie.
+  const [email, setEmail] = useState("");
 
   return (
-    <div className="w-full max-w-sm">
-      <div className="rounded-2xl border border-border bg-card p-8">
-        <h1 className="text-xl font-semibold tracking-tight">
+    <>
+      {/* Mobile : une maquette posée sur le bord de la feuille */}
+      <div
+        aria-hidden="true"
+        className="relative z-10 mx-auto -mb-9 w-44 lg:hidden"
+      >
+        <Socle
+          maquette={estConnexion ? MAQUETTES.garage : MAQUETTES.parking}
+          reserve
+          priorite
+          tailles="180px"
+        />
+      </div>
+
+      <Feuille className="!pt-12 sm:!p-9 max-lg:sm:!pt-14">
+        <h1 className="titre text-[1.9rem]">
           {estConnexion ? "Connexion" : "Créer un compte"}
         </h1>
-        <p className="mt-1.5 text-sm text-muted-foreground">
+        <p className="mt-2.5 text-muted-foreground">
           {estConnexion
             ? "Retrouvez vos biens et leur suivi fiscal."
-            : "Ajoutez votre premier bien : parking, garage, box ou appartement."}
+            : "Posez votre premier bien : parking, garage, box ou appartement."}
         </p>
 
         <form action={soumettre} className="mt-7 space-y-5">
@@ -38,10 +57,7 @@ export function FormulaireAuth({ mode, suivant }: FormulaireAuthProps) {
           ) : null}
 
           <div>
-            <label
-              htmlFor="email"
-              className="mb-1.5 block text-sm font-medium"
-            >
+            <label htmlFor="email" className="mb-1.5 block font-semibold">
               Adresse e-mail
             </label>
             <input
@@ -50,16 +66,15 @@ export function FormulaireAuth({ mode, suivant }: FormulaireAuthProps) {
               type="email"
               autoComplete="email"
               required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               placeholder="vous@exemple.fr"
               className="champ-input"
             />
           </div>
 
           <div>
-            <label
-              htmlFor="mot_de_passe"
-              className="mb-1.5 block text-sm font-medium"
-            >
+            <label htmlFor="mot_de_passe" className="mb-1.5 block font-semibold">
               Mot de passe
             </label>
             <div className="relative">
@@ -70,8 +85,8 @@ export function FormulaireAuth({ mode, suivant }: FormulaireAuthProps) {
                 autoComplete={estConnexion ? "current-password" : "new-password"}
                 required
                 minLength={estConnexion ? undefined : 8}
-                placeholder={estConnexion ? "Votre mot de passe" : "8 caractères minimum"}
-                className="champ-input pr-11"
+                aria-describedby={estConnexion ? undefined : "mdp-aide"}
+                className="champ-input !pr-14"
               />
               <button
                 type="button"
@@ -81,19 +96,22 @@ export function FormulaireAuth({ mode, suivant }: FormulaireAuthProps) {
                     ? "Masquer le mot de passe"
                     : "Afficher le mot de passe"
                 }
-                className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-md p-2 text-muted-foreground transition-colors hover:text-foreground"
+                className="absolute top-0 right-0 grid size-12 place-items-center text-muted-foreground transition-colors hover:text-foreground"
               >
                 {mdpVisible ? (
-                  <EyeOff className="h-4 w-4" />
+                  <EyeOff className="size-5" />
                 ) : (
-                  <Eye className="h-4 w-4" />
+                  <Eye className="size-5" />
                 )}
               </button>
             </div>
             {!estConnexion && (
-              <p className="mt-1.5 text-xs text-muted-foreground">
-                8 caractères minimum. Vos données patrimoniales restent
-                privées et ne sont jamais partagées.
+              <p
+                id="mdp-aide"
+                className="mt-1.5 text-[0.9375rem] leading-snug text-muted-foreground"
+              >
+                8 caractères minimum. Vos données patrimoniales restent privées
+                et ne sont jamais partagées.
               </p>
             )}
           </div>
@@ -101,55 +119,41 @@ export function FormulaireAuth({ mode, suivant }: FormulaireAuthProps) {
           {etat.erreur && (
             <p
               role="alert"
-              className="rounded-lg border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-sm text-red-400"
+              className="border-l-[5px] border-destructive py-0.5 pl-3.5 font-semibold text-destructive"
             >
               {etat.erreur}
             </p>
           )}
-
           {etat.info && (
             <p
               role="status"
-              className="rounded-lg border border-secondary/30 bg-secondary/10 px-3.5 py-2.5 text-sm text-secondary"
+              className="border-l-[5px] border-success py-0.5 pl-3.5 font-semibold text-success"
             >
               {etat.info}
             </p>
           )}
 
-          <button
+          <BoutonVerre
             type="submit"
             disabled={enCours}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-100 disabled:opacity-60"
+            icone={enCours ? <Loader2 className="animate-spin" /> : undefined}
+            iconePosition="start"
+            className="w-full"
           >
-            {enCours && <Loader2 className="h-4 w-4 animate-spin" />}
             {estConnexion ? "Se connecter" : "Créer mon compte"}
-          </button>
+          </BoutonVerre>
         </form>
-      </div>
 
-      <p className="mt-5 text-center text-sm text-muted-foreground">
-        {estConnexion ? (
-          <>
-            Pas encore de compte ?{" "}
-            <Link
-              href="/inscription"
-              className="font-medium text-foreground underline-offset-4 hover:underline"
-            >
-              Créer un compte
-            </Link>
-          </>
-        ) : (
-          <>
-            Déjà un compte ?{" "}
-            <Link
-              href="/connexion"
-              className="font-medium text-foreground underline-offset-4 hover:underline"
-            >
-              Se connecter
-            </Link>
-          </>
-        )}
-      </p>
-    </div>
+        <p className="mt-6 border-t border-border pt-4 text-muted-foreground">
+          {estConnexion ? "Pas encore de compte ? " : "Déjà un compte ? "}
+          <Link
+            href={estConnexion ? "/inscription" : "/connexion"}
+            className="lien inline-flex min-h-11 items-center font-semibold text-foreground"
+          >
+            {estConnexion ? "Créer un compte" : "Se connecter"}
+          </Link>
+        </p>
+      </Feuille>
+    </>
   );
 }

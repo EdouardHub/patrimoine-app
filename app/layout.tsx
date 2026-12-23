@@ -1,21 +1,27 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Special_Gothic, Special_Gothic_Expanded_One } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+// Une seule famille en trois chasses : étroite (légendes du tapis), normale
+// (texte), très large (titres et chiffres).
+const texte = Special_Gothic({
+  variable: "--font-texte",
+  subsets: ["latin", "latin-ext"],
+  axes: ["wdth"],
+  adjustFontFallback: false,
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+const large = Special_Gothic_Expanded_One({
+  variable: "--font-large",
+  subsets: ["latin", "latin-ext"],
+  weight: "400",
+  adjustFontFallback: false,
 });
 
 // NOTE: nom du produit provisoire ("Mes biens"), le vrai nom sera choisi plus tard
-const TITRE = "Mes biens — Suivi et optimisation fiscale de vos biens locatifs";
+const TITRE = "Mes biens — Le suivi de votre patrimoine locatif";
 const DESCRIPTION =
-  "Suivez la rentabilité, le cash-flow et la fiscalité de vos biens locatifs, bien par bien : parkings, garages, box, appartements nus et meublés (LMNP). Simulateur sans compte, checklist des leviers et comparateur micro / réel, sources officielles à l'appui.";
+  "Valeur, capital restant dû, loyers pointés, dépenses et échéances de vos biens locatifs : parkings, garages, box, appartements nus et meublés. Le relevé pour la déclaration en découle.";
 
 export const metadata: Metadata = {
   // metadataBase : rend absolues les URLs des images de partage (OG/Twitter),
@@ -39,6 +45,8 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = { themeColor: "#0b5d4b" };
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -47,9 +55,9 @@ export default function RootLayout({
   return (
     <html
       lang="fr"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${texte.variable} ${large.variable} antialiased`}
     >
-      <body className="flex min-h-full flex-col bg-background text-foreground">
+      <body className="tapis flex min-h-dvh flex-col">
         {children}
       </body>
     </html>

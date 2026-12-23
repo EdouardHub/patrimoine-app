@@ -1,138 +1,222 @@
 "use client";
 
 import * as React from "react";
+import { startTransition } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
-  LayoutDashboard,
-  Building2,
-  PieChart,
-  Users,
-  Calculator,
   BookOpen,
+  Building2,
+  Calculator,
+  CalendarCheck,
+  CalendarDays,
   Landmark,
-  Plus,
   LogOut,
-  Sparkles,
+  Menu,
+  Plus,
+  Receipt,
 } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
+import { GlassCard } from "@/components/liquid-glass";
+import {
+  GlassMenu,
+  GlassMenuContent,
+  GlassMenuItem,
+  GlassMenuSeparator,
+  GlassMenuTrigger,
+} from "@/components/liquid-glass/glass-menu";
 import { seDeconnecter } from "@/app/(auth)/actions";
+import { PLEXI_SOMBRE } from "@/components/etabli/barre-publique";
+import { Marque } from "@/components/etabli/matieres";
+import { LienVerre } from "@/components/etabli/verre";
+import { cn } from "@/lib/utils";
 
-const NAVIGATION = [
-  { titre: "Tableau de bord", url: "/app", icone: LayoutDashboard, exact: true, mobile: true },
-  { titre: "Mes biens", url: "/app/biens", icone: Building2, exact: false, mobile: true },
-  { titre: "Fiscal", url: "/app/fiscal", icone: PieChart, exact: true, mobile: true },
-  // Mon foyer et Simulateur : desktop seulement, pour garder la barre mobile
-  // à 5 entrées (foyer reste accessible depuis la page Fiscal).
-  { titre: "Mon foyer", url: "/app/foyer", icone: Users, exact: true, mobile: false },
-  { titre: "Simulateur", url: "/simulateur", icone: Calculator, exact: true, mobile: false },
-  { titre: "Guides", url: "/guides", icone: BookOpen, exact: false, mobile: true },
-  { titre: "Optimisation +", url: "/premium", icone: Sparkles, exact: true, mobile: false },
+/*
+  Navigation de l'espace connecté. Bureau (≥ 1024 px) : le bord gauche du tapis
+  et sa règle graduée, le curseur jaune se cale devant l'écran courant. En
+  dessous : une barre de plexi à cinq entrées, le reste dans le menu du haut, le
+  fiscal compris : il se consulte au printemps, le calendrier toute l'année.
+*/
+
+interface Entree {
+  titre: string;
+  url: string;
+  icone: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  exact: boolean;
+}
+
+const PRINCIPALES: Entree[] = [
+  { titre: "Patrimoine", url: "/app", icone: Building2, exact: true },
+  { titre: "Calendrier", url: "/app/calendrier", icone: CalendarDays, exact: false },
+  { titre: "Loyers", url: "/app/loyers", icone: CalendarCheck, exact: false },
+  { titre: "Dépenses", url: "/app/depenses", icone: Receipt, exact: false },
+  { titre: "Fiscal", url: "/app/fiscal", icone: Landmark, exact: false },
 ];
 
-function LienNav({
-  item,
-  actif,
-  compact = false,
-}: {
-  item: (typeof NAVIGATION)[number];
-  actif: boolean;
-  compact?: boolean;
-}) {
-  const Icone = item.icone;
-  return (
-    <Link
-      href={item.url}
-      aria-current={actif ? "page" : undefined}
-      className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors ${
-        actif
-          ? "bg-muted font-medium text-foreground"
-          : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-      } ${compact ? "flex-col gap-1 px-2 py-1.5 text-[11px]" : ""}`}
-    >
-      <Icone className={compact ? "h-5 w-5" : "h-4 w-4"} />
-      {item.titre}
-    </Link>
-  );
-}
+const FISCAL = PRINCIPALES[4];
 
-function BoutonDeconnexion({ email }: { email: string }) {
-  return (
-    <form action={seDeconnecter} className="flex min-w-0 items-center gap-2">
-      <span
-        className="min-w-0 flex-1 truncate text-xs text-muted-foreground"
-        title={email}
-      >
-        {email}
-      </span>
-      <button
-        type="submit"
-        aria-label="Se déconnecter"
-        title="Se déconnecter"
-        className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-      >
-        <LogOut className="h-4 w-4" />
-      </button>
-    </form>
-  );
-}
+const SECONDAIRES: Entree[] = [
+  { titre: "Simuler un achat", url: "/simulateur", icone: Calculator, exact: true },
+  { titre: "Guides", url: "/guides", icone: BookOpen, exact: false },
+];
+
+const NOUVEAU = "/app/biens/nouveau";
+
+/** Graduation verticale du bord du tapis. */
+const REGLE = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='80'%3E%3Cpath d='M0 .5h14M4 40.5h10M9 8.5h5M9 16.5h5M9 24.5h5M9 32.5h5M9 48.5h5M9 56.5h5M9 64.5h5M9 72.5h5' stroke='%23b6e3bf' stroke-opacity='.7'/%3E%3C/svg%3E")`;
 
 export function Sidebar({ email }: { email: string }) {
   const pathname = usePathname();
-  const estActif = (item: (typeof NAVIGATION)[number]) =>
-    item.exact ? pathname === item.url : pathname.startsWith(item.url);
+  const router = useRouter();
+  const calme = useReducedMotion();
+  // Les fiches vivent sous /app/biens : elles relèvent de « Patrimoine ».
+  const estActif = (e: Entree) =>
+    pathname !== NOUVEAU &&
+    (pathname === e.url ||
+      (e.url === "/app" && pathname.startsWith("/app/biens/")) ||
+      (!e.exact && pathname.startsWith(e.url)));
+  const deconnecter = () => startTransition(() => seDeconnecter());
+
+  const lien = (e: Entree) => {
+    const actif = estActif(e);
+    const Icone = e.icone;
+    return (
+      <li key={e.url} className="relative">
+        {actif && (
+          <motion.span
+            layoutId="curseur-nav"
+            aria-hidden="true"
+            transition={
+              calme
+                ? { duration: 0 }
+                : { type: "spring", stiffness: 420, damping: 34 }
+            }
+            className="absolute inset-y-0 -right-px left-0 bg-cutter [clip-path:polygon(0_0,calc(100%-14px)_0,100%_50%,calc(100%-14px)_100%,0_100%)]"
+          />
+        )}
+        <Link
+          href={e.url}
+          aria-current={actif ? "page" : undefined}
+          className={cn(
+            "relative flex h-11 items-center gap-3 pr-8 pl-6 font-semibold transition-colors",
+            actif ? "text-encre" : "text-foreground/85 hover:bg-white/8 hover:text-white"
+          )}
+        >
+          <Icone className="size-5" strokeWidth={2} />
+          {e.titre}
+        </Link>
+      </li>
+    );
+  };
 
   return (
     <>
-      {/* Sidebar desktop */}
-      <aside className="sticky top-0 hidden h-dvh w-60 flex-none flex-col border-r border-border bg-[#0d0d0d] p-4 md:flex print:!hidden">
-        <Link href="/app" className="mb-6 flex items-center gap-2.5 px-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-secondary text-secondary-foreground">
-            <Landmark className="h-4 w-4" strokeWidth={2.5} />
-          </span>
-          <span className="text-base font-bold tracking-tight">Mes biens</span>
+      <aside
+        className="no-print sticky top-0 hidden h-dvh w-66 flex-none flex-col overflow-y-auto bg-tapis-creux/75 pt-7 pb-5 lg:flex"
+        style={{
+          backgroundImage: REGLE,
+          backgroundPosition: "right top",
+          backgroundRepeat: "repeat-y",
+        }}
+      >
+        <Link href="/app" className="mb-7 ml-5 flex w-fit items-center gap-2.5">
+          <Marque className="size-10" />
+          <span className="titre text-[1.2rem]">Mes biens</span>
         </Link>
 
-        <Link
-          href="/app/biens/nouveau"
-          className="mb-5 flex h-10 items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-        >
-          <Plus className="h-4 w-4" />
-          Ajouter un bien
-        </Link>
-
-        <nav className="flex flex-1 flex-col gap-1">
-          {NAVIGATION.map((item) => (
-            <LienNav key={item.url} item={item} actif={estActif(item)} />
-          ))}
+        <nav aria-label="Navigation principale" className="flex flex-1 flex-col">
+          <ul>{PRINCIPALES.map(lien)}</ul>
+          <div className="my-6 px-6">
+            <LienVerre
+              href={NOUVEAU}
+              icone={<Plus />}
+              iconePosition="start"
+              className="w-[calc(100%-0.5rem)]"
+            >
+              Ajouter un bien
+            </LienVerre>
+          </div>
+          <ul>{SECONDAIRES.map(lien)}</ul>
         </nav>
 
-        <div className="border-t border-border pt-3">
-          <BoutonDeconnexion email={email} />
+        <div className="mt-6 flex items-center gap-1 pr-6 pl-6">
+          <span
+            className="legende min-w-0 flex-1 truncate text-muted-foreground"
+            title={email}
+          >
+            {email}
+          </span>
+          <button
+            type="button"
+            onClick={deconnecter}
+            aria-label="Se déconnecter"
+            title="Se déconnecter"
+            className="flex size-11 flex-none items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-white/10 hover:text-white"
+          >
+            <LogOut className="size-5" />
+          </button>
         </div>
       </aside>
 
-      {/* Barre mobile : header + navigation en bas */}
-      <header className="fixed top-0 right-0 left-0 z-40 flex h-14 items-center justify-between border-b border-border bg-background/90 px-4 backdrop-blur-md md:hidden print:!hidden">
-        <Link href="/app" className="flex items-center gap-2">
-          <span className="flex h-6 w-6 items-center justify-center rounded bg-secondary text-secondary-foreground">
-            <Landmark className="h-3.5 w-3.5" strokeWidth={2.5} />
-          </span>
-          <span className="text-sm font-bold">Mes biens</span>
+      <header className="no-print flex items-center justify-between px-4 pt-4 sm:px-8 lg:hidden">
+        <Link href="/app" className="flex items-center gap-2.5">
+          <Marque />
+          <span className="titre text-xl">Mes biens</span>
         </Link>
-        <BoutonDeconnexion email={email} />
+        <GlassMenu>
+          <GlassMenuTrigger aria-label="Menu" className="w-12 px-0">
+            <Menu />
+          </GlassMenuTrigger>
+          <GlassMenuContent align="end">
+            {[FISCAL, ...SECONDAIRES].map((e) => (
+              <GlassMenuItem key={e.url} onSelect={() => router.push(e.url)}>
+                {e.titre}
+              </GlassMenuItem>
+            ))}
+            <GlassMenuSeparator />
+            <GlassMenuItem onSelect={deconnecter}>Se déconnecter</GlassMenuItem>
+          </GlassMenuContent>
+        </GlassMenu>
       </header>
 
-      <nav className="fixed right-0 bottom-0 left-0 z-40 flex items-stretch justify-around border-t border-border bg-background/95 px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] backdrop-blur-md md:hidden print:!hidden">
-        {NAVIGATION.filter((item) => item.mobile).map((item) => (
-          <LienNav key={item.url} item={item} actif={estActif(item)} compact />
-        ))}
-        <Link
-          href="/app/biens/nouveau"
-          className="flex flex-col items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] text-muted-foreground hover:text-foreground"
+      <nav
+        aria-label="Navigation principale"
+        className="no-print pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden"
+      >
+        <GlassCard
+          blur={5}
+          tint={0.8}
+          optics={PLEXI_SOMBRE}
+          className="pointer-events-auto w-full max-w-md rounded-[34px] p-1.5 !text-white"
         >
-          <Plus className="h-5 w-5" />
-          Ajouter
-        </Link>
+          <ul className="grid grid-cols-5 items-stretch">
+            {[PRINCIPALES[0], PRINCIPALES[1], null, PRINCIPALES[2], PRINCIPALES[3]].map(
+              (e) => {
+                const actif = e ? estActif(e) : pathname === NOUVEAU;
+                const Icone = e?.icone ?? Plus;
+                return (
+                  <li key={e?.url ?? NOUVEAU}>
+                    <Link
+                      href={e?.url ?? NOUVEAU}
+                      aria-current={actif ? "page" : undefined}
+                      className={cn(
+                        "legende flex h-14 flex-col items-center justify-center gap-0.5 rounded-[28px] text-[0.875rem] font-semibold transition-colors",
+                        actif
+                          ? "bg-cutter text-encre"
+                          : e
+                            ? "text-white/90"
+                            : "text-cutter"
+                      )}
+                    >
+                      <Icone className="size-5.5" strokeWidth={e ? 2 : 2.6} />
+                      {e ? e.titre : "Ajouter"}
+                    </Link>
+                  </li>
+                );
+              }
+            )}
+          </ul>
+        </GlassCard>
       </nav>
     </>
   );

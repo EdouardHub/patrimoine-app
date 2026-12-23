@@ -1,29 +1,30 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
-import type { Bien, Profil } from "@/lib/types";
-import { WizardParking } from "@/components/biens/wizard-parking";
+import { lireDossier } from "@/lib/donnees";
+import { EnTete } from "@/components/app/en-tete";
+import { BoutonSupprimer } from "@/components/biens/bouton-supprimer";
+import { aujourdhui } from "@/lib/dates";
+import { FormulaireBien } from "@/components/biens/formulaire-bien";
 
-export const metadata: Metadata = {
-  title: "Modifier le bien — Mes biens",
-};
+export const metadata: Metadata = { title: "Modifier un bien — Mes biens" };
 
 export default async function PageModifierBien({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id } = await params;
-  const supabase = await createClient();
-
-  const [{ data: bien }, { data: profil }] = await Promise.all([
-    supabase.from("biens").select("*").eq("id", id).maybeSingle(),
-    supabase.from("profils").select("*").maybeSingle(),
-  ]);
-
+  const [{ id }, { biens }] = await Promise.all([params, lireDossier()]);
+  const bien = biens.find((b) => b.id === id);
   if (!bien) notFound();
-
+  const nom = bien.nom ?? "Sans nom";
   return (
-    <WizardParking bien={bien as Bien} profil={profil as Profil | null} />
+    <div>
+      <EnTete
+        retour={{ href: `/app/biens/${bien.id}`, libelle: nom }}
+        titre={`Modifier ${nom}`}
+        actions={<BoutonSupprimer bienId={bien.id} nom={nom} />}
+      />
+      <FormulaireBien key={bien.updated_at} bien={bien} jour={aujourdhui()} />
+    </div>
   );
 }

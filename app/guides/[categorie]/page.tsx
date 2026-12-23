@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, BookOpen } from "lucide-react";
-import { ScrollNavbar } from "@/components/ui/scroll-navigation-menu";
-import { Footer } from "@/components/ui/footer";
+import { ArrowRight } from "lucide-react";
+import { Retour } from "@/components/app/en-tete";
+import { MAQUETTE_GUIDE } from "@/components/etabli/maquettes";
+import { Feuille } from "@/components/etabli/matieres";
+import { PagePublique } from "@/components/etabli/page-publique";
+import { Socle } from "@/components/etabli/socle";
 import {
   CATEGORIES,
   categorieParSlug,
@@ -24,7 +27,7 @@ export async function generateMetadata({
   const cat = categorieParSlug(categorie);
   if (!cat) return {};
   return {
-    title: `Guides ${cat.nom.toLowerCase()} : fiscalité et location (2026) — Mes biens`,
+    title: `Guides ${cat.nom.toLowerCase()} : fiscalité et location (2026) — Mes biens`,
     description: cat.description,
   };
 }
@@ -39,56 +42,69 @@ export default async function PageCategorieGuides({
   if (!cat) notFound();
   const guides = guidesDeCategorie(cat.slug);
 
+  const maquette = MAQUETTE_GUIDE[cat.slug];
+
   return (
-    <>
-      <ScrollNavbar />
-      <main className="flex-1 pt-16">
-        <section className="mx-auto max-w-5xl px-4 pt-14 pb-20 sm:px-6">
-          <Link
-            href="/guides"
-            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Tous les guides
-          </Link>
-          <h1 className="mt-5 max-w-3xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-            Guides {cat.nom}
+    <PagePublique>
+      <Retour href="/guides" libelle="Tous les guides" />
+
+      <div className="grid items-end gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+        <div className="lg:sticky lg:top-28 lg:self-start">
+          <h1 className="titre entre text-[clamp(1.9rem,3.8vw,3.1rem)]">
+            {cat.nom}
           </h1>
-          <p className="mt-4 max-w-2xl text-muted-foreground">
+          <p
+            className="entre mt-4 max-w-[34rem] text-lg text-muted-foreground"
+            style={{ "--i": 1 } as React.CSSProperties}
+          >
             {cat.description}
           </p>
-
-          <div className="mt-10 grid gap-4 sm:grid-cols-2">
-            {guides.map((guide) => (
-              <Link
-                key={guide.slug}
-                href={cheminGuide(guide)}
-                className="group flex flex-col rounded-2xl border border-border bg-card p-6 transition-colors hover:border-white/20"
-              >
-                <span className="inline-flex w-fit rounded-lg bg-white/5 p-2 text-zinc-400">
-                  <BookOpen className="h-4 w-4" />
-                </span>
-                <h2 className="mt-4 text-base font-semibold group-hover:text-white">
-                  {guide.titre}
-                </h2>
-                <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">
-                  {guide.description}
-                </p>
-                <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-foreground">
-                  Lire le guide
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                </span>
-              </Link>
-            ))}
+          <div
+            className={
+              maquette.h > maquette.l
+                ? "mt-4 max-w-[11rem] lg:mx-auto lg:max-w-[17rem]"
+                : "mt-6 max-w-[14rem] lg:max-w-[23rem]"
+            }
+          >
+            <Socle
+              maquette={maquette}
+              reserve
+              rang={1}
+              priorite
+              tailles="(min-width: 1024px) 380px, 220px"
+            />
           </div>
+        </div>
 
-          <p className="mt-10 text-xs text-muted-foreground">
-            Contenus informatifs fondés sur les règles fiscales 2026, ne
-            constituant pas un conseil fiscal ou juridique personnalisé.
-          </p>
-        </section>
-        <Footer />
-      </main>
-    </>
+        <Feuille className="sm:px-9 sm:py-5">
+          <ul className="divide-y divide-border">
+            {guides.map((guide) => (
+              <li key={guide.slug} className="group relative py-6">
+                <h2 className="text-xl leading-snug font-bold">
+                  <Link
+                    href={cheminGuide(guide)}
+                    className="underline-offset-4 group-hover:underline after:absolute after:inset-0"
+                  >
+                    {guide.titre}
+                  </Link>
+                </h2>
+                <p className="mt-2 flex items-end justify-between gap-6 leading-relaxed text-muted-foreground">
+                  <span className="max-w-[58ch]">{guide.description}</span>
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="mb-1 size-5 flex-none text-foreground transition-transform group-hover:translate-x-1"
+                  />
+                </p>
+              </li>
+            ))}
+          </ul>
+        </Feuille>
+      </div>
+
+      <p className="legende mt-10 max-w-[70ch] text-muted-foreground">
+        Contenus informatifs fondés sur les règles fiscales 2026, ne
+        constituant pas un conseil fiscal ou juridique personnalisé.
+      </p>
+    </PagePublique>
   );
 }
