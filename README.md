@@ -1,36 +1,62 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Mes biens
 
-## Getting Started
+Suivi de biens locatifs (parking, garage, box, appartement vide ou meublé) : ce qui rentre, ce qui sort, ce qui arrive bientôt, et ce qu'il faut déclarer.
 
-First, run the development server:
+En ligne : https://patrimoine-app-opal.vercel.app
+
+## Ce que fait l'application
+
+- **Patrimoine** : valeur estimée, capital restant dû et trésorerie de chaque bien.
+- **Loyers et dépenses** : pointage mois par mois et journal daté, avec export CSV.
+- **Calendrier** : grille au mois pour la courte durée (séjours, ménages, achats), frise sur douze mois pour un bail.
+- **Fiscal** : calcul à l'échelle du foyer, revenus fonciers et BIC, micro ou réel. L'écran ne signale un régime que s'il manque ou s'il coûte.
+- **Sans compte** : simulateur d'achat et guides sourcés.
+
+Les calculs fiscaux sont indicatifs et n'ont pas été relus par un professionnel. Les valeurs sont rangées par année de revenus dans `lib/moteur/millesimes.ts`.
+
+## Lancer le projet
+
+Il faut Node 20.9 ou plus récent et un projet [Supabase](https://supabase.com).
 
 ```bash
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Créer un fichier `.env.local` à la racine :
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Appliquer ensuite les fichiers de `supabase/migrations/` dans l'ordre. Chaque table est protégée par des règles d'accès par ligne : un compte ne lit et n'écrit que ses propres données.
 
-## Learn More
+## Vérifier
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm run check   # types et lint
+npm test        # moteur fiscal, calendrier, suivi
+npm run build
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Les deux premières commandes tournent sur chaque pull request.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Organisation
 
-## Deploy on Vercel
+| Dossier | Contenu |
+|---|---|
+| `app/` | Pages : site public, authentification, espace connecté sous `app/app/` |
+| `components/` | Interface, par domaine (`suivi`, `calendrier`, `fiscal`, `biens`…) |
+| `lib/moteur/` | Calculs fiscaux, sans dépendance à l'interface |
+| `lib/` | Suivi, calendrier, échéances, export, accès aux données |
+| `supabase/migrations/` | Schéma de la base |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Next.js 16, React 19, TypeScript, Tailwind CSS 4, Supabase, Vitest.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Composants tiers
+
+- `components/liquid-glass/` : kit sous licence MIT, voir `components/liquid-glass.LICENSE`.
+- `public/types/avenir.png` : Fluent Emoji de Microsoft, licence MIT, voir `public/types/LICENCE.md`.
+
+Le reste, code et illustrations, n'est pas publié sous licence libre.
