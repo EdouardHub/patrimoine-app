@@ -1,30 +1,52 @@
 @import "tailwindcss";
 
 /*
-  DA verrouillée (02/07/2026, affinée 03/07) :
-  gris neutres purs en couches (réf. template fincash : #0a0a0a / #141414 / #1f1f1f),
-  aucune teinte bleue, chiffres en blanc/gris, UN SEUL accent (ambre) réservé
-  aux moments "optimisation". CTA blanc. Glow ambré du héro conservé.
-  Tokens façon shadcn pour compatibilité avec les composants 21st.dev/Magic.
+  DA « L'établi » (12/2026).
+  La page est un tapis de découpe de maquettiste : vert profond, trame
+  isométrique imprimée (30°, comme les rendus 3D des biens, qui s'y posent sans
+  effort). Trois matières, pas une de plus :
+  - le tapis      → le fond ; texte clair, traits imprimés ;
+  - la feuille    → carton plume blanc, à angles vifs : tout ce qui se lit ;
+  - le plexi      → liquid glass : tout ce qui s'actionne.
+  L'espace connecté est un registre : papier uni, filets, tableaux. Ni ombre
+  portée, ni animation, ni chiffre plus grand que le texte qui l'entoure.
+  Une seule couleur vive, le jaune du cutter, réservée à l'action et au repère
+  courant. Les tokens sont portés par la matière : dans une .feuille, les mêmes
+  classes (text-muted-foreground, border-border…) basculent en encre sur blanc.
 */
+
+/* Le kit de verre lit dark: ; le thème de l'OS ne doit pas le faire basculer. */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
 :root {
-  --background: #0a0a0a;
-  --foreground: #fafafa;
-  --card: #141414;
-  --card-foreground: #fafafa;
-  --muted: #1e1e1e;
-  --muted-foreground: #a3a3a3;
-  --primary: #fafafa;
-  --primary-foreground: #0a0a0c;
-  --secondary: #f59e0b;
-  --secondary-foreground: #0a0a0c;
-  --accent: #f59e0b;
-  --accent-foreground: #0a0a0c;
-  --success: #34d399;
-  --destructive: #ef4444;
-  --border: rgba(255, 255, 255, 0.08);
-  --input: rgba(255, 255, 255, 0.1);
-  --ring: #f59e0b;
+  --tapis: #0b5d4b;
+  --tapis-creux: #074638;
+  --tapis-clair: #126851;
+  --trait: #b6e3bf;
+  --cutter: #ffd91f;
+  --cutter-creux: #e8bd00;
+  --encre: #0d241e;
+  --carton: #fcfdfb;
+  --chant: #b4c3ba;
+
+
+  --background: var(--tapis);
+  --foreground: #f3fbf3;
+  --card: #0a5444;
+  --card-foreground: #f3fbf3;
+  --muted: rgb(255 255 255 / 0.09);
+  --muted-foreground: #cbe8d6;
+  --primary: var(--cutter);
+  --primary-foreground: var(--encre);
+  --accent: var(--cutter);
+  --accent-foreground: var(--encre);
+  --secondary: var(--cutter);
+  --secondary-foreground: var(--encre);
+  --success: #a6efbf;
+  --destructive: #ffc6b3;
+  --border: rgb(182 227 191 / 0.34);
+  --input: rgb(182 227 191 / 0.5);
+  --ring: var(--cutter);
 }
 
 @theme inline {
@@ -45,79 +67,432 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
 
-  /* Échelle de rayons resserrée (allure fintech pro, moins "arrondi/enfant").
-     Un seul point de vérité : toutes les cartes rounded-xl/2xl/3xl se
-     resserrent d'un coup. Les boutons pilule passent en rounded-lg à la main. */
-  --radius-sm: 0.25rem;
-  --radius-md: 0.375rem;
-  --radius-lg: 0.5rem;
-  --radius-xl: 0.625rem;
-  --radius-2xl: 0.75rem;
-  --radius-3xl: 1rem;
-}
+  --color-tapis: var(--tapis);
+  --color-tapis-creux: var(--tapis-creux);
+  --color-tapis-clair: var(--tapis-clair);
+  --color-trait: var(--trait);
+  --color-cutter: var(--cutter);
+  --color-encre: var(--encre);
+  --color-carton: var(--carton);
+  --color-chant: var(--chant);
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), system-ui, sans-serif;
-}
+  --font-sans: var(--font-texte);
+  --font-titre: var(--font-large);
 
-/* Champ de formulaire standard (auth, wizard) : 44px de haut, focus ambré discret */
-@layer components {
-  .champ-input {
-    height: 2.75rem;
-    width: 100%;
-    border-radius: 0.5rem;
-    border: 1px solid var(--input);
-    background: #0f0f0f;
-    padding: 0 0.875rem;
-    font-size: 0.9375rem;
-    color: var(--foreground);
-    outline: none;
-    transition: border-color 0.15s, box-shadow 0.15s;
-    color-scheme: dark;
-  }
-  .champ-input::placeholder {
-    color: #52525c;
-  }
-  .champ-input:focus {
-    border-color: rgba(245, 158, 11, 0.5);
-    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.12);
-  }
-}
+  /* Carton coupé au cutter : angles presque vifs. Le verre, lui, est rond. */
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 3px;
+  --radius-xl: 4px;
+  --radius-2xl: 4px;
+  --radius-3xl: 6px;
 
-::selection {
-  background: rgba(245, 158, 11, 0.35);
+  --ease-pose: cubic-bezier(0.2, 0.9, 0.25, 1);
 }
 
 /*
-  Impression : l'app est sombre à l'écran mais un document imprimé doit être
-  clair (lisibilité + encre). On redéfinit les tokens en clair uniquement pour
-  l'impression : toutes les classes (bg-card, text-muted-foreground, border...)
-  basculent d'un coup, sans toucher chaque composant. `.no-print` masque le
-  chrome (navigation, boutons). Sert l'export « prêt pour la déclaration ».
+  Polices de secours aux mesures des nôtres : le texte garde ses lignes et la
+  page ne bouge pas quand Special Gothic arrive. (next/font ne connaît pas ses
+  métriques, d'où ces valeurs relevées à la main.)
+*/
+@font-face {
+  font-family: "Repli texte";
+  src: local("Arial"), local("Roboto"), local("Liberation Sans");
+  size-adjust: 93%;
+  ascent-override: 108%;
+  descent-override: 31%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Repli titre";
+  src: local("Arial Bold"), local("Roboto Bold"), local("Liberation Sans Bold");
+  size-adjust: 122.8%;
+  ascent-override: 82%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+
+html {
+  /* Posé ici aussi : sinon celui de body remonte à la fenêtre et ne coupe plus rien. */
+  overflow-x: clip;
+  scroll-behavior: smooth;
+  scroll-padding-top: 6rem;
+}
+
+body {
+  background-color: var(--tapis);
+  color: var(--foreground);
+  font-family: var(--font-sans), "Repli texte", sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  /* Le verre déborde de son contrôle de quelques dizaines de px. */
+  overflow-x: clip;
+}
+
+::selection {
+  background: var(--cutter);
+  color: var(--encre);
+}
+
+:where(a, button, input, select, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}
+
+@layer components {
+  /* ── Le tapis ─────────────────────────────────────────────────────────── */
+
+  /* Trame isométrique : petits triangles tous les 48 px, trait fort tous les 4.
+     Images SVG (et non dégradés) : traits nets, et le verre sait les courber. */
+  .tapis {
+    background-color: var(--tapis);
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='332.554' height='192'%3E%3Cpath d='M0 0L332.554 192M0 192L332.554 0' stroke='%23b6e3bf' stroke-opacity='.15' stroke-width='1.1' fill='none'/%3E%3Cpath d='M166.277 91v10M161.95 93.5l8.66 5M161.95 98.5l8.66-5' stroke='%23d5f2d8' stroke-opacity='.4' stroke-width='1.2'/%3E%3C/svg%3E"),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='83.1385' height='48'%3E%3Cpath d='M0 0L83.1385 48M0 48L83.1385 0' stroke='%23b6e3bf' stroke-opacity='.1' stroke-width='1' fill='none'/%3E%3C/svg%3E"),
+      radial-gradient(120% 90rem at 12% 0%, #126851 0%, rgb(18 104 81 / 0) 62%),
+      linear-gradient(180deg, #0b5b49 0%, #084b3c 60%, #053a2f 100%);
+    background-repeat: repeat, repeat, no-repeat, no-repeat;
+  }
+
+  /* ── La feuille ───────────────────────────────────────────────────────── */
+
+  .feuille,
+  .registre {
+    --background: #fcfdfb;
+    --foreground: #0d241e;
+    --card: #f1f5f1;
+    --card-foreground: #0d241e;
+    --muted: #edf2ed;
+    --muted-foreground: #48605a;
+    --primary: #0d241e;
+    --primary-foreground: #ffffff;
+    --secondary: #0a6b53;
+    --secondary-foreground: #ffffff;
+    --success: #0a6b4a;
+    --destructive: #b32d0c;
+    --border: rgb(13 36 30 / 0.16);
+    --input: rgb(13 36 30 / 0.42);
+    --ring: #0a6b53;
+  }
+  .feuille {
+    position: relative;
+    background: var(--carton);
+    color: var(--foreground);
+    border-radius: 3px;
+    /* Le chant du carton plume (papier, mousse, papier) puis l'ombre portée,
+       lumière en haut à gauche comme sur les maquettes. */
+    box-shadow:
+      0 1px 0 #cfdad3,
+      0 4px 0 #eef3ef,
+      0 5px 0 #a9b9b0,
+      5px 12px 14px -4px rgb(2 38 29 / 0.38),
+      14px 30px 44px -12px rgb(2 38 29 / 0.42);
+  }
+
+  .feuille-plate {
+    box-shadow: 0 1px 0 #a9b9b0, 3px 6px 10px -4px rgb(2 38 29 / 0.4);
+  }
+
+  /* ── Le registre ──────────────────────────────────────────────────────── */
+
+  .registre {
+    --trait: #8fb3a3;
+    background: #f4f7f4;
+    color: var(--foreground);
+    font-size: 1rem;
+  }
+
+  .volet {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+  }
+
+  .tableau {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+  .tableau :is(th, td) {
+    padding: 0.625rem 0.75rem;
+    text-align: left;
+    vertical-align: baseline;
+  }
+  .tableau :is(th, td):first-child {
+    padding-left: 1.25rem;
+  }
+  .tableau :is(th, td):last-child {
+    padding-right: 1.25rem;
+  }
+  .tableau thead th {
+    font-stretch: 78%;
+    font-weight: 500;
+    font-size: 0.9375rem;
+    line-height: 1.25;
+    color: var(--muted-foreground);
+    border-bottom: 1px solid var(--input);
+    vertical-align: bottom;
+  }
+  .tableau tbody th {
+    font-weight: 600;
+  }
+  .tableau tbody tr + tr > * {
+    border-top: 1px solid var(--border);
+  }
+  .tableau tfoot :is(th, td) {
+    border-top: 1px solid var(--input);
+    font-weight: 700;
+  }
+  .tableau .n {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .bouton,
+  .bouton-2 {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border-radius: 3px;
+    border: 1.5px solid #0d241e;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    transition: background-color 0.15s, border-color 0.15s;
+  }
+  .bouton {
+    background: #0d241e;
+    color: #fff;
+  }
+  .bouton:hover {
+    background: #0a6b53;
+    border-color: #0a6b53;
+  }
+  .bouton-2 {
+    background: #fff;
+    color: #0d241e;
+    border-color: var(--input);
+  }
+  .bouton-2:hover {
+    border-color: #0d241e;
+    background: #edf2ed;
+  }
+  :is(.bouton, .bouton-2):disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  :is(.bouton, .bouton-2) svg {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex: none;
+  }
+
+  /* Le trait de coupe : pointillé jaune, ce qui reste à poser. */
+  .a-decouper {
+    border: 1.5px dashed rgb(255 217 31 / 0.75);
+    border-radius: 3px;
+  }
+
+  /* ── Typographie ──────────────────────────────────────────────────────── */
+
+  .titre {
+    font-family: var(--font-titre), "Repli titre", sans-serif;
+    font-weight: 400;
+    letter-spacing: -0.022em;
+    line-height: 1.02;
+    text-wrap: balance;
+  }
+
+  .chiffre {
+    font-family: var(--font-titre), "Repli titre", sans-serif;
+    font-weight: 400;
+    letter-spacing: -0.015em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  /* Légende imprimée du tapis : chasse étroite, comme les cotes d'un plan. */
+  .legende {
+    font-stretch: 78%;
+    font-weight: 500;
+    font-size: 0.9375rem;
+    line-height: 1.3;
+  }
+
+  .lien {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.22em;
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+    transition: text-decoration-color 0.15s;
+  }
+  .lien:hover {
+    text-decoration-color: currentColor;
+  }
+
+  /* Texte long posé sur une feuille : guides et pages légales. */
+  .redaction {
+    max-width: 44rem;
+    font-size: 1.125rem;
+    line-height: 1.65;
+  }
+  .redaction h2 {
+    margin-top: 3rem;
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  .redaction :is(p, ul) {
+    margin-top: 1rem;
+    text-wrap: pretty;
+  }
+  .redaction ul {
+    list-style: disc outside;
+    padding-left: 1.25rem;
+  }
+  .redaction li + li {
+    margin-top: 0.5rem;
+  }
+  .redaction li::marker {
+    color: var(--muted-foreground);
+  }
+  .redaction a {
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.2em;
+  }
+  .redaction a:hover {
+    text-decoration-thickness: 3px;
+  }
+  .redaction .source {
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: var(--muted-foreground);
+  }
+  .redaction h2 + *,
+  .redaction h1 + .source {
+    margin-top: 0.75rem;
+  }
+
+  /* ── Formulaires ──────────────────────────────────────────────────────── */
+
+  .champ-input {
+    height: 3rem;
+    width: 100%;
+    border-radius: 3px;
+    border: 1.5px solid var(--input);
+    background: #fff;
+    padding: 0 0.875rem;
+    font-size: 1.0625rem;
+    color: #0d241e;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    color-scheme: light;
+  }
+  .champ-input::placeholder {
+    color: #81948c;
+  }
+  .champ-input:hover {
+    border-color: #0d241e;
+  }
+  .champ-input:focus {
+    border-color: #0a6b53;
+    box-shadow: 0 0 0 3px rgb(255 217 31 / 0.85);
+  }
+  .champ-input[aria-invalid="true"] {
+    border-color: #b32d0c;
+  }
+  select.champ-input {
+    appearance: none;
+    padding-right: 2.5rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%230d241e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 7 7l5.5-5.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.95rem center;
+  }
+
+  /* ── Mouvement : on pose les pièces ───────────────────────────────────── */
+
+  .pose {
+    animation: pose 0.62s var(--ease-pose) both;
+    animation-delay: calc(var(--i, 0) * 90ms + var(--apres, 0ms));
+  }
+  .pose-ombre {
+    animation: pose-ombre 0.62s var(--ease-pose) both;
+    animation-delay: calc(var(--i, 0) * 90ms + var(--apres, 0ms));
+  }
+  .entre {
+    animation: entre 0.55s var(--ease-pose) both;
+    animation-delay: calc(var(--i, 0) * 60ms + var(--apres, 0ms));
+  }
+  .trace {
+    stroke-dasharray: 1;
+    animation: trace 0.8s var(--ease-pose) both;
+    animation-delay: calc(var(--i, 0) * 90ms + var(--apres, 0ms));
+  }
+}
+
+@keyframes pose {
+  0% { opacity: 0; transform: translateY(-7rem) rotate(-1.5deg); }
+  45% { opacity: 1; }
+  68% { transform: translateY(0) rotate(0); }
+  82% { transform: translateY(-0.45rem); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes pose-ombre {
+  0% { opacity: 0; transform: scale(1.5); }
+  68% { opacity: 1; transform: none; }
+  82% { opacity: 0.8; }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes entre {
+  from { opacity: 0; transform: translateY(1rem); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes trace {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .pose, .pose-ombre, .entre, .trace { animation: none; }
+  *, ::before, ::after {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/*
+  Impression : un document imprimé n'a ni tapis, ni ombre, ni verre. La feuille
+  garde son encre ; `.no-print` masque le chrome (navigation, boutons).
 */
 @media print {
   :root {
     --background: #ffffff;
     --foreground: #0a0a0a;
-    --card: #ffffff;
-    --card-foreground: #0a0a0a;
-    --muted: #f4f4f5;
-    --muted-foreground: #52525b;
-    --primary: #0a0a0a;
-    --primary-foreground: #ffffff;
-    --secondary: #b45309; /* ambre foncé, lisible sur blanc */
-    --secondary-foreground: #ffffff;
-    --border: rgba(0, 0, 0, 0.18);
-    --input: rgba(0, 0, 0, 0.25);
+    --muted-foreground: #45524d;
+    --border: rgb(0 0 0 / 0.2);
   }
-  body {
-    background: #ffffff;
+  body,
+  .tapis {
+    background: #ffffff !important;
     color: #0a0a0a;
+  }
+  .registre {
+    background: #ffffff;
+  }
+  .feuille,
+  .volet {
+    box-shadow: none !important;
+    border: 0;
+    padding: 0 !important;
   }
   .no-print {
     display: none !important;

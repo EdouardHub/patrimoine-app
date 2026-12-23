@@ -1,100 +1,413 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Pencil, Calculator, FileText, Lock } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
-import type { Bien } from "@/lib/types";
-import { estPremium } from "@/lib/premium";
+import { Pencil } from "lucide-react";
+import { moisDeSejours } from "@/lib/calendrier";
+import { anneeDe, aujourdhui, moisDe } from "@/lib/dates";
+import { lireDossier } from "@/lib/donnees";
+import { rappels } from "@/lib/agenda";
 import {
+  formatDate,
+  formatDateCourte,
+  formatEuros,
+  formatPourcent,
+} from "@/lib/format";
+import { LIBELLE_DISPOSITIF } from "@/lib/libelles";
+import { estCourteDuree, libelleBien, libelleUsage } from "@/lib/moteur/famille";
+import {
+  anneesSuivies,
+  bilanAnnee,
+  casesLoyers,
   coutAcquisition,
-  loyersEffectifsAnnuels,
-  chargesAnnuellesHorsCredit,
-  serviceDetteAnnuel,
-  cashFlowAnnuel,
-  rentaBrute,
-  rentaNette,
-  cashFlowMensuel,
-} from "@/lib/calculs";
-import { formatEuros, formatPourcent, formatDate } from "@/lib/format";
-import type { Profil } from "@/lib/types";
-import { comparerRegimes, ANNEE_FISCALE } from "@/lib/moteur/comparateur";
-import { comparerBic } from "@/lib/moteur/comparateur-bic";
+  finDuPret,
+  LIBELLE_ORIGINE,
+  pretDe,
+  rendementNet,
+  situationAu,
+  tresorerieDe,
+} from "@/lib/suivi";
+import { EnTete } from "@/components/app/en-tete";
 import {
-  evaluerChecklist,
-  evaluerChecklistMeuble,
-  type RegleFiscale,
-} from "@/lib/moteur/checklist";
+  CalendrierBien,
+  moisDemande,
+} from "@/components/calendrier/preparer";
+import { GrilleLoyers } from "@/components/suivi/grille-loyers";
+import { JournalDepenses } from "@/components/suivi/journal-depenses";
+import { ListeRappels } from "@/components/suivi/liste-rappels";
 import {
-  pedagogiePourLevier,
-  pedagogiePourLevierMeuble,
-} from "@/lib/moteur/pedagogie";
-import {
-  familleFiscale,
-  libelleType,
-  libelleBien,
-  libelleUsage,
-} from "@/lib/moteur/famille";
-import { BoutonSupprimer } from "@/components/biens/bouton-supprimer";
-import { BanniereOptimisation } from "@/components/biens/banniere-optimisation";
-import { ComparateurRegimes } from "@/components/biens/comparateur-regimes";
-import { ComparateurBic } from "@/components/biens/comparateur-bic";
-import { ChecklistOptimisation } from "@/components/biens/checklist-optimisation";
+  Defilant,
+  Miniature,
+  Vide,
+  Volet,
+} from "@/components/suivi/tableau";
+import { ValeursBien } from "@/components/suivi/valeurs-bien";
 
-export async function generateMetadata({
-  params,
-}: {
+type Params = {
   params: Promise<{ id: string }>;
-}): Promise<Metadata> {
-  const { id } = await params;
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("biens")
-    .select("nom, type")
-    .eq("id", id)
-    .maybeSingle();
-  const nom =
-    data?.nom ??
-    (data ? `${libelleType(data.type as Bien["type"])} sans nom` : "Bien");
-  return { title: `${nom} — Mes biens` };
+  searchParams: Promise<{ mois?: string | string[] }>;
+};
+
+async function trouver(id: string) {
+  const dossier = await lireDossier();
+  const bien = dossier.biens.find((b) => b.id === id);
+  return { ...dossier, bien };
 }
 
-function Badge({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="rounded-md border border-border px-2.5 py-0.5 text-xs text-muted-foreground">
-      {children}
-    </span>
-  );
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const { bien } = await trouver((await params).id);
+  return { title: `${bien?.nom ?? "Bien"} — Mes biens` };
 }
 
-function Kpi({
-  libelle,
-  valeur,
-  detail,
-  negatif = false,
-}: {
-  libelle: string;
-  valeur: string;
-  detail?: string;
-  negatif?: boolean;
-}) {
+export default async function PageBien({ params, searchParams }: Params) {
+  const { bien, suivi } = await trouver((await params).id);
+  if (!bien) notFound();
+  const jour = aujourdhui();
+  const mois = moisDemande((await searchParams).mois, jour);
+  const annee = anneeDe(jour);
+  const nom = bien.nom ?? "Sans nom";
+
+  const sien = {
+    valeurs: suivi.valeurs.filter((v) => v.bien_id === bien.id),
+    loyers: suivi.loyers.filter((l) => l.bien_id === bien.id),
+    depenses: suivi.depenses.filter((d) => d.bien_id === bien.id),
+    evenements: suivi.evenements.filter((e) => e.bien_id === bien.id),
+  };
+  const s = situationAu(bien, suivi.valeurs, jour);
+  const pret = pretDe(bien);
+  const cout = coutAcquisition(bien);
+  const annees = anneesSuivies(sien, jour)
+    .filter((a) => !bien.date_achat || a >= anneeDe(bien.date_achat))
+    .map((a) => {
+      const date = a === annee ? jour : `${a}-12-31`;
+      return {
+        annee: a,
+        date,
+        bilan: bilanAnnee(bien, sien, a, date),
+        situation: situationAu(bien, suivi.valeurs, date),
+      };
+    });
+  const depensesAnnee = sien.depenses
+    .filter((d) => anneeDe(d.date) === annee)
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const bilan = bilanAnnee(bien, sien, annee, jour);
+
+  const presents = sien.evenements.filter((e) => e.type === "sejour" && e.fin);
+  const present = presents.find((e) => e.debut <= jour && e.fin! > jour);
+  const sejours = {
+    present: present && (present.personne ?? "Occupé"),
+    prochaine:
+      presents.filter((e) => e.debut > jour).sort((a, b) => a.debut.localeCompare(b.debut))[0]
+        ?.debut ?? null,
+  };
+  const ceMois = moisDeSejours(bien, sien.evenements, moisDe(jour));
+
+  const adresse = [
+    bien.adresse,
+    [bien.code_postal, bien.ville].filter(Boolean).join(" "),
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const nature = [
+    libelleBien(bien),
+    libelleUsage(bien)?.toLowerCase(),
+    bien.surface_m2 && `${bien.surface_m2.toLocaleString("fr-FR")} m²`,
+    bien.classe_dpe && `DPE ${bien.classe_dpe}`,
+    bien.en_copropriete && "copropriété",
+    bien.mode_detention === "indivision" &&
+      `indivision, ${formatPourcent(bien.quote_part, bien.quote_part % 1 ? 1 : 0)}`,
+    bien.mode_detention === "societe" && "société",
+    bien.dispositif_fiscal !== "aucun" &&
+      LIBELLE_DISPOSITIF[bien.dispositif_fiscal],
+    bien.zone_encadrement && "loyer encadré",
+  ]
+    .filter(Boolean)
+    .join(", ");
+
+  const euros = (v: number | null | undefined) =>
+    v != null ? formatEuros(v) : <Vide />;
+  const jourDe = (v: string | null) => (v ? formatDate(v) : <Vide />);
+
   return (
-    <div className="rounded-xl border border-border bg-card p-4">
-      <div className="text-xs text-muted-foreground">{libelle}</div>
-      <div
-        className={`mt-1.5 text-2xl font-bold tabular-nums ${
-          negatif ? "text-red-400" : ""
-        }`}
-      >
-        {valeur}
+    <div>
+      <EnTete
+        retour={{ href: "/app", libelle: "Patrimoine" }}
+        titre={nom}
+        detail={
+          <span className="flex items-center gap-3">
+            <Miniature bien={bien} className="h-12 w-12" />
+            <span>
+              {nature}
+              {adresse && <span className="block">{adresse}</span>}
+            </span>
+          </span>
+        }
+        actions={
+          <>
+            <Link href={`/app/biens/${bien.id}/revente`} className="bouton-2">
+              Simuler une revente
+            </Link>
+            <Link href={`/app/biens/${bien.id}/modifier`} className="bouton-2">
+              <Pencil aria-hidden="true" />
+              Modifier
+            </Link>
+          </>
+        }
+      />
+
+      <div className="mt-6 space-y-6">
+        <div className="volet grid divide-border max-lg:divide-y lg:grid-cols-3 lg:divide-x">
+          <Bloc titre="Situation">
+            <Ligne l="Valeur" v={euros(s.valeur?.montant)} />
+            <Ligne l="Capital restant dû" v={euros(s.dette)} />
+            <Ligne l="Valeur nette" v={euros(s.net)} fort />
+            <Ligne
+              l="Source"
+              v={
+                s.valeur
+                  ? s.valeur.origine === "achat"
+                    ? "Prix d'achat"
+                    : `${LIBELLE_ORIGINE[s.valeur.origine]}, ${formatDateCourte(s.valeur.date!)}`
+                  : <Vide />
+              }
+            />
+            <Ligne l="Coût d'acquisition" v={euros(cout)} />
+          </Bloc>
+          <Bloc titre="Location">
+            {estCourteDuree(bien) ? (
+              <>
+                <Ligne l="En ce moment" v={sejours.present ?? "Libre"} />
+                <Ligne l="Prochaine arrivée" v={jourDe(sejours.prochaine)} />
+                <Ligne l="Nuits ce mois-ci" v={`${ceMois.nuits} sur ${ceMois.sur}`} />
+                <Ligne
+                  l="Reçu depuis janvier"
+                  v={euros(bilan.moisPointes ? bilan.loyers : null)}
+                />
+              </>
+            ) : bien.actuellement_loue ? (
+              <>
+                <Ligne l="Loyer hors charges" v={euros(bien.loyer_mensuel)} />
+                <Ligne
+                  l="Provisions"
+                  v={euros(bien.charges_recuperables_mensuelles)}
+                />
+                <Ligne l="Locataire" v={bien.bail_locataire ?? <Vide />} />
+                <Ligne
+                  l="Bail"
+                  v={
+                    bien.bail_debut || bien.bail_fin ? (
+                      [
+                        bien.bail_debut &&
+                          `du ${formatDateCourte(bien.bail_debut)}`,
+                        bien.bail_fin && `au ${formatDateCourte(bien.bail_fin)}`,
+                      ]
+                        .filter(Boolean)
+                        .join(" ")
+                    ) : (
+                      <Vide />
+                    )
+                  }
+                />
+                <Ligne l="Dépôt de garantie" v={euros(bien.bail_depot)} />
+              </>
+            ) : (
+              <>
+                <Ligne l="Statut" v="Vacant" />
+                <Ligne l="Loyer envisagé" v={euros(bien.loyer_mensuel)} />
+              </>
+            )}
+          </Bloc>
+          <Bloc titre="Prêt">
+            {!bien.credit ? (
+              <p className="py-1 text-muted-foreground">Aucun prêt en cours.</p>
+            ) : (
+              <>
+                <Ligne l="Emprunté" v={euros(bien.credit_montant)} />
+                <Ligne
+                  l="Taux"
+                  v={
+                    bien.credit_taux != null ? (
+                      formatPourcent(bien.credit_taux, 2)
+                    ) : (
+                      <Vide />
+                    )
+                  }
+                />
+                <Ligne
+                  l="Mensualité hors assurance"
+                  v={
+                    pret ? (
+                      formatEuros(pret.mensualite, { decimales: 2 })
+                    ) : (
+                      euros(bien.credit_mensualite)
+                    )
+                  }
+                />
+                <Ligne l="Dernière échéance" v={jourDe(finDuPret(bien))} />
+                {!pret ? (
+                  <p className="pt-1 text-[0.9375rem] text-destructive">
+                    Échéancier incomplet : il manque le montant, le taux, la
+                    durée ou la mensualité.
+                  </p>
+                ) : (
+                  pret.debutSuppose &&
+                  !bien.credit_crd && (
+                    <p className="pt-1 text-[0.9375rem] text-muted-foreground">
+                      Première échéance supposée un mois après l&apos;achat.
+                    </p>
+                  )
+                )}
+              </>
+            )}
+          </Bloc>
+        </div>
+
+        <ListeRappels
+          sansNom
+          rappels={rappels([bien], suivi, jour).filter(
+            (r) => r.bienId === bien.id
+          )}
+        />
+
+        <CalendrierBien
+          bien={bien}
+          suivi={suivi}
+          mois={mois}
+          jour={jour}
+          chemin={`/app/biens/${bien.id}`}
+        />
+
+        <Volet
+          titre={`Loyers ${annee}`}
+          detail={
+            bilan.moisPointes
+              ? [
+                  `${formatEuros(bilan.loyers)} encaissés hors charges`,
+                  bilan.resteDu > 0 && `${formatEuros(bilan.resteDu)} restant dus`,
+                ]
+                  .filter(Boolean)
+                  .join(", ")
+              : undefined
+          }
+          action={
+            <Link
+              href={`/app/loyers?annee=${annee - 1}`}
+              className="lien py-2 font-semibold"
+            >
+              {annee - 1}
+            </Link>
+          }
+        >
+          <GrilleLoyers
+            jour={jour}
+            lignes={[
+              {
+                bienId: bien.id,
+                nom,
+                loyer: bien.loyer_mensuel,
+                charges: bien.charges_recuperables_mensuelles ?? 0,
+                cases: casesLoyers(bien, sien.loyers, annee, jour),
+              },
+            ]}
+          />
+        </Volet>
+
+        <Volet
+          titre={`Dépenses ${annee}`}
+          detail={
+            depensesAnnee.length ? formatEuros(bilan.totalDepenses) : undefined
+          }
+          action={
+            <Link
+              href={`/app/depenses?annee=${annee - 1}`}
+              className="lien py-2 font-semibold"
+            >
+              {annee - 1}
+            </Link>
+          }
+        >
+          <JournalDepenses
+            depenses={depensesAnnee}
+            biens={[{ id: bien.id, nom }]}
+            jour={jour}
+          />
+        </Volet>
+
+        <Volet
+          titre="Par année"
+          pied="Trésorerie avant impôt. Rendement : loyers moins dépenses, sur le coût d'acquisition, pour une année pointée en entier."
+        >
+          <Defilant libelle={`${nom}, par année`}>
+            <table className="tableau min-w-[48rem]">
+              <thead>
+                <tr>
+                  <th scope="col">Au</th>
+                  <th scope="col" className="n">Valeur</th>
+                  <th scope="col" className="n">Restant dû</th>
+                  <th scope="col" className="n">Loyers</th>
+                  <th scope="col" className="n">Dépenses</th>
+                  <th scope="col" className="n">Intérêts et assurance</th>
+                  <th scope="col" className="n">Capital remboursé</th>
+                  <th scope="col" className="n">Trésorerie</th>
+                  <th scope="col" className="n">Rendement</th>
+                </tr>
+              </thead>
+              <tbody>
+                {annees.map(({ annee: a, date, bilan: b, situation }) => {
+                  const t = tresorerieDe([b]);
+                  const r = rendementNet(bien, b);
+                  return (
+                    <tr key={a}>
+                      <th scope="row" className="whitespace-nowrap">
+                        {formatDateCourte(date)}
+                      </th>
+                      <td className="n">{euros(situation.valeur?.montant)}</td>
+                      <td className="n">{euros(situation.dette)}</td>
+                      <td className="n">{euros(t?.loyers)}</td>
+                      <td className="n">{euros(t?.depenses)}</td>
+                      <td className="n">
+                        {euros(b.credit && b.credit.interets + b.credit.assurance)}
+                      </td>
+                      <td className="n">{euros(b.credit?.capital)}</td>
+                      <td className="n font-semibold">{euros(t?.solde)}</td>
+                      <td className="n">
+                        {r != null ? formatPourcent(r) : <Vide />}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </Defilant>
+        </Volet>
+
+        <Volet id="valeur" titre="Estimations">
+          <ValeursBien
+            bienId={bien.id}
+            valeurs={sien.valeurs}
+            jour={jour}
+            achat={
+              bien.prix_achat != null
+                ? {
+                    date: bien.date_achat,
+                    montant: bien.prix_achat,
+                    libelle:
+                      bien.mode_acquisition === "achat"
+                        ? "Prix d'achat"
+                        : bien.mode_acquisition === "succession"
+                          ? "Valeur de succession"
+                          : "Valeur de donation",
+                  }
+                : null
+            }
+          />
+        </Volet>
+
       </div>
-      {detail && (
-        <div className="mt-1 text-xs text-muted-foreground">{detail}</div>
-      )}
     </div>
   );
 }
 
-function Section({
+function Bloc({
   titre,
   children,
 }: {
@@ -102,580 +415,34 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-border bg-card p-5">
-      <h2 className="text-sm font-semibold">{titre}</h2>
-      <dl className="mt-4 space-y-2.5">{children}</dl>
+    <section className="px-5 py-4">
+      <h2 className="mb-2 text-[1.0625rem] font-bold">{titre}</h2>
+      <dl className="space-y-1">{children}</dl>
     </section>
   );
 }
 
 function Ligne({
-  libelle,
-  valeur,
-  accent = false,
+  l,
+  v,
+  fort = false,
 }: {
-  libelle: string;
-  valeur: string;
-  accent?: boolean;
+  l: string;
+  v: React.ReactNode;
+  fort?: boolean;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 text-sm">
-      <dt className="text-muted-foreground">{libelle}</dt>
+    <div className="flex items-baseline justify-between gap-4">
+      <dt className="flex-none text-muted-foreground">{l}</dt>
       <dd
-        className={`text-right tabular-nums ${
-          accent ? "font-semibold" : "font-medium"
-        }`}
+        className={
+          fort
+            ? "min-w-0 text-right font-bold tabular-nums"
+            : "min-w-0 text-right font-semibold tabular-nums"
+        }
       >
-        {valeur}
+        {v}
       </dd>
-    </div>
-  );
-}
-
-const AFFICHAGE_OUI_NON = (v: boolean) => (v ? "Oui" : "Non");
-
-export default async function PageFicheBien({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-  const supabase = await createClient();
-  const [
-    { data },
-    { data: tousLesBiens },
-    { data: profilData },
-    { data: reglesData },
-  ] = await Promise.all([
-    supabase.from("biens").select("*").eq("id", id).maybeSingle(),
-    supabase.from("biens").select("*"),
-    supabase.from("profils").select("*").maybeSingle(),
-    supabase
-      .from("regles_fiscales")
-      .select(
-        "type_bien, slug, titre, resume, source_label, source_url, ordre, niveau"
-      )
-      .eq("annee", ANNEE_FISCALE)
-      .order("ordre"),
-  ]);
-
-  if (!data) notFound();
-  const bien = data as Bien;
-  const biensParking = (tousLesBiens ?? []) as Bien[];
-  const profil = (profilData ?? null) as Profil | null;
-  // Le référentiel du bien, par famille fiscale (parking / garage-box /
-  // appartement nu / meublé LMNP).
-  const regles = ((reglesData ?? []) as (RegleFiscale & { type_bien: string })[]).filter(
-    (r) => r.type_bien === familleFiscale(bien)
-  );
-
-  // Le meublé (LMNP) est un régime BIC : moteur, checklist et comparateur
-  // dédiés. Les autres familles restent sur le comparateur foncier.
-  const meuble = familleFiscale(bien) === "meuble";
-  const comparaisonBic = meuble ? comparerBic({ bien, profil }) : null;
-  const comparaison = meuble
-    ? null
-    : comparerRegimes({ bien, profil, biensParking });
-  const checklist = (
-    meuble
-      ? evaluerChecklistMeuble({
-          bien,
-          profil,
-          regles,
-          comparaison: comparaisonBic!,
-        })
-      : evaluerChecklist({
-          bien,
-          biensParking,
-          profil,
-          regles,
-          comparaison: comparaison!,
-        })
-  ).map((item) => ({
-    ...item,
-    pedagogie: meuble
-      ? pedagogiePourLevierMeuble(item.slug, {
-          bien,
-          comparaison: comparaisonBic!,
-        })
-      : pedagogiePourLevier(item.slug, { bien, comparaison: comparaison! }),
-  }));
-  const recoActive = meuble
-    ? comparaisonBic!.applicable && !comparaisonBic!.dejaOptimal
-    : comparaison!.applicable && !comparaison!.dejaOptimal;
-
-  // Optimisation personnalisée : le détail de tous les leviers est réservé aux
-  // premium, sauf UN levier laissé ouvert en entier (preuve de qualité) — la
-  // meilleure action à gain, sinon le premier levier de la liste.
-  const premium = estPremium(profil);
-  const slugEchantillon =
-    [...checklist]
-      .filter((i) => i.statut === "action")
-      .sort((a, b) => (b.gain ?? 0) - (a.gain ?? 0))[0]?.slug ??
-    checklist[0]?.slug ??
-    null;
-
-  const brute = rentaBrute(bien);
-  const nette = rentaNette(bien);
-  const cashFlow = cashFlowMensuel(bien);
-  const loyersEff = loyersEffectifsAnnuels(bien);
-  const cout = coutAcquisition(bien);
-  const chargesAnnuelles = chargesAnnuellesHorsCredit(bien);
-  const vacant = !bien.actuellement_loue;
-  const estAchat = bien.mode_acquisition === "achat";
-
-  const euros = (v: number | null) => (v != null ? formatEuros(v) : "—");
-
-  return (
-    <div className="mx-auto max-w-4xl">
-      <Link
-        href="/app/biens"
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Mes biens
-      </Link>
-
-      {/* En-tête */}
-      <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {bien.nom ?? `${libelleType(bien.type)} sans nom`}
-          </h1>
-          {(bien.adresse || bien.ville) && (
-            <p className="mt-1 text-sm text-muted-foreground">
-              {[bien.adresse, [bien.code_postal, bien.ville].filter(Boolean).join(" ")]
-                .filter(Boolean)
-                .join(", ")}
-            </p>
-          )}
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Badge>
-              {libelleBien(bien)}
-              {libelleUsage(bien) ? ` · ${libelleUsage(bien)}` : ""}
-            </Badge>
-            {bien.classe_dpe && (
-              <span
-                className={`rounded-md border px-2.5 py-0.5 text-xs font-medium ${
-                  bien.classe_dpe === "F" || bien.classe_dpe === "G"
-                    ? "border-red-500/30 bg-red-500/10 text-red-400"
-                    : "border-border text-muted-foreground"
-                }`}
-              >
-                DPE {bien.classe_dpe}
-              </span>
-            )}
-            {bien.location_meublee && <Badge>Meublé (LMNP)</Badge>}
-            {bien.zone_encadrement && <Badge>Loyers encadrés</Badge>}
-            {bien.dispositif_fiscal !== "aucun" && (
-              <Badge>
-                {bien.dispositif_fiscal === "pinel"
-                  ? "Pinel"
-                  : bien.dispositif_fiscal === "denormandie"
-                    ? "Denormandie"
-                    : "Loc'Avantages"}
-              </Badge>
-            )}
-            <Badge>
-              {bien.regime_actuel === "reel"
-                ? "Régime réel"
-                : meuble
-                  ? "Micro-BIC"
-                  : "Micro-foncier"}
-            </Badge>
-            {vacant && <Badge>Vacant</Badge>}
-            {bien.mode_detention === "indivision" && (
-              <Badge>Indivision · {formatPourcent(bien.quote_part, 0)}</Badge>
-            )}
-            {bien.mode_detention === "societe" && (
-              <Badge>Détenu via société</Badge>
-            )}
-            {bien.en_copropriete && <Badge>Copropriété</Badge>}
-            {bien.loue_avec_logement && <Badge>Loué avec un logement</Badge>}
-            {bien.services_fournis && <Badge>Services fournis</Badge>}
-            {bien.location_courte_duree && <Badge>Courte durée</Badge>}
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href={`/app/biens/${bien.id}/declaration`}
-            className="inline-flex h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <FileText className="h-4 w-4" />
-            Déclaration
-            {!premium && <Lock className="h-3 w-3 text-secondary" />}
-          </Link>
-          <Link
-            href={`/app/biens/${bien.id}/simulations`}
-            className="inline-flex h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <Calculator className="h-4 w-4" />
-            Simuler
-          </Link>
-          <Link
-            href={`/app/biens/${bien.id}/modifier`}
-            className="inline-flex h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <Pencil className="h-4 w-4" />
-            Modifier
-          </Link>
-          <BoutonSupprimer bienId={bien.id} />
-        </div>
-      </div>
-
-      {bien.mode_detention === "societe" && (
-        <p className="mt-5 rounded-lg border border-secondary/20 bg-secondary/5 px-3.5 py-2.5 text-xs leading-relaxed text-zinc-300">
-          Bien détenu via une société : les calculs affichés supposent une
-          détention en direct et ne s&apos;appliquent pas tels quels (SCI à
-          l&apos;IR ou à l&apos;IS).
-        </p>
-      )}
-
-      {/* Indicateurs */}
-      <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi
-          libelle="Rentabilité brute"
-          valeur={brute != null ? formatPourcent(brute) : "—"}
-          detail={
-            vacant
-              ? "hypothèse : loyer envisagé"
-              : "loyers / coût d'acquisition"
-          }
-        />
-        <Kpi
-          libelle="Rentabilité nette"
-          valeur={nette != null ? formatPourcent(nette) : "—"}
-          detail={
-            vacant
-              ? "hypothèse : loyer envisagé"
-              : "charges déduites, hors crédit et impôts"
-          }
-        />
-        <Kpi
-          libelle="Cash-flow mensuel"
-          valeur={
-            cashFlow != null ? formatEuros(cashFlow, { signe: true }) : "—"
-          }
-          detail={vacant ? "bien vacant : sorties seules" : "loyer − charges − crédit"}
-          negatif={cashFlow != null && cashFlow < 0}
-        />
-        <Kpi
-          libelle="Loyers annuels"
-          valeur={loyersEff != null ? formatEuros(loyersEff) : "—"}
-          detail={vacant ? "bien actuellement vacant" : "hors charges récupérables"}
-        />
-      </div>
-
-      {(brute == null || cashFlow == null) && (
-        <p className="mt-3 text-xs text-muted-foreground">
-          Certains indicateurs attendent le prix d&apos;achat ou le loyer.
-          Complétez la fiche via « Modifier ».
-        </p>
-      )}
-
-      {/* Recommandation du moteur */}
-      {recoActive &&
-        (meuble ? (
-          <div className="mt-6">
-            <BanniereOptimisation
-              titre={
-                comparaisonBic!.gagnant === "reel"
-                  ? "Passez au régime réel"
-                  : "Revenez au micro-BIC"
-              }
-              detail={
-                comparaisonBic!.gagnant === "reel"
-                  ? "Vos charges et amortissements dépassent l'abattement forfaitaire du micro-BIC."
-                  : "L'abattement forfaitaire du micro-BIC dépasse vos charges et amortissements."
-              }
-              montant={comparaisonBic!.economieAnnuelle}
-              href="#optimisation"
-            />
-          </div>
-        ) : (
-          <div className="mt-6">
-            <BanniereOptimisation
-              titre={
-                comparaison!.gagnant === "reel"
-                  ? "Passez au régime réel"
-                  : "Revenez au micro-foncier"
-              }
-              detail={
-                comparaison!.gagnant === "reel"
-                  ? "Vos charges réelles dépassent l'abattement de 30 % du micro-foncier."
-                  : "L'abattement de 30 % du micro-foncier dépasse vos charges réelles."
-              }
-              montant={comparaison!.economieAnnuelle}
-              href="#optimisation"
-            />
-          </div>
-        ))}
-
-      {/* Comparateur et checklist */}
-      {meuble ? (
-        <ComparateurBic c={comparaisonBic!} />
-      ) : (
-        <ComparateurRegimes c={comparaison!} bien={bien} />
-      )}
-      <ChecklistOptimisation
-        items={checklist}
-        premium={premium}
-        slugEchantillon={slugEchantillon}
-      />
-
-      {/* Détail 360 */}
-      <div className="mt-8 grid gap-4 md:grid-cols-2">
-        <Section titre="Acquisition">
-          <Ligne
-            libelle="Origine"
-            valeur={
-              estAchat
-                ? "Achat"
-                : bien.mode_acquisition === "succession"
-                  ? "Succession"
-                  : "Donation"
-            }
-          />
-          <Ligne
-            libelle={estAchat ? "Prix d'achat" : "Valeur à la transmission"}
-            valeur={euros(bien.prix_achat)}
-          />
-          <Ligne
-            libelle={estAchat ? "Date d'achat" : "Date de transmission"}
-            valeur={bien.date_achat ? formatDate(bien.date_achat) : "—"}
-          />
-          <Ligne
-            libelle={estAchat ? "Frais de notaire" : "Frais d'acte et droits"}
-            valeur={euros(bien.frais_notaire)}
-          />
-          {estAchat && (
-            <Ligne libelle="Frais d'agence" valeur={euros(bien.frais_agence)} />
-          )}
-          <div className="border-t border-border pt-2.5">
-            <Ligne
-              libelle={estAchat ? "Coût total" : "Prix de revient"}
-              valeur={euros(cout)}
-              accent
-            />
-          </div>
-        </Section>
-
-        <Section titre="Financement">
-          {bien.credit ? (
-            <>
-              <Ligne libelle="Montant emprunté" valeur={euros(bien.credit_montant)} />
-              <Ligne
-                libelle="Taux annuel"
-                valeur={
-                  bien.credit_taux != null
-                    ? formatPourcent(bien.credit_taux, 2)
-                    : "—"
-                }
-              />
-              <Ligne
-                libelle="Durée"
-                valeur={
-                  bien.credit_duree_mois != null
-                    ? `${Math.round(bien.credit_duree_mois / 12)} ans`
-                    : "—"
-                }
-              />
-              <Ligne
-                libelle="Mensualité"
-                valeur={
-                  bien.credit_mensualite != null
-                    ? `${formatEuros(bien.credit_mensualite, { decimales: 2 })}/mois`
-                    : "—"
-                }
-              />
-              <Ligne
-                libelle="Intérêts annuels"
-                valeur={euros(bien.credit_interets_annuels)}
-              />
-              <Ligne
-                libelle="Assurance emprunteur"
-                valeur={euros(bien.credit_assurance_annuelle)}
-              />
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              Achat comptant, sans crédit.
-            </p>
-          )}
-        </Section>
-
-        <Section titre="Exploitation">
-          {bien.type === "appartement" && (
-            <>
-              <Ligne
-                libelle="Surface"
-                valeur={
-                  bien.surface_m2 != null
-                    ? `${bien.surface_m2.toLocaleString("fr-FR")} m²`
-                    : "—"
-                }
-              />
-              {bien.classe_dpe && (
-                <Ligne libelle="Classe DPE" valeur={bien.classe_dpe} />
-              )}
-            </>
-          )}
-          <Ligne
-            libelle="Actuellement loué"
-            valeur={AFFICHAGE_OUI_NON(bien.actuellement_loue)}
-          />
-          <Ligne
-            libelle={vacant ? "Loyer envisagé" : "Loyer mensuel"}
-            valeur={
-              bien.loyer_mensuel != null
-                ? `${formatEuros(bien.loyer_mensuel)}/mois`
-                : "—"
-            }
-          />
-          {bien.type === "appartement" &&
-            bien.loyer_mensuel != null &&
-            bien.surface_m2 != null &&
-            bien.surface_m2 > 0 && (
-              <Ligne
-                libelle="Loyer au m²"
-                valeur={`${(bien.loyer_mensuel / bien.surface_m2).toLocaleString(
-                  "fr-FR",
-                  { maximumFractionDigits: 1 }
-                )} €/m²`}
-              />
-            )}
-          <Ligne
-            libelle="Charges récupérables"
-            valeur={
-              bien.charges_recuperables_mensuelles != null
-                ? `${formatEuros(bien.charges_recuperables_mensuelles)}/mois`
-                : "—"
-            }
-          />
-          <Ligne
-            libelle="Régime actuel"
-            valeur={
-              bien.regime_actuel === "micro" ? "Micro-foncier" : "Régime réel"
-            }
-          />
-          {bien.regime_actuel === "reel" && (
-            <Ligne
-              libelle="Au réel depuis"
-              valeur={
-                bien.regime_reel_depuis
-                  ? formatDate(bien.regime_reel_depuis)
-                  : "—"
-              }
-            />
-          )}
-          {bien.type === "appartement" ? (
-            <>
-              <Ligne
-                libelle="Loyers encadrés"
-                valeur={AFFICHAGE_OUI_NON(bien.zone_encadrement)}
-              />
-              <Ligne
-                libelle="Loué meublé"
-                valeur={AFFICHAGE_OUI_NON(bien.location_meublee)}
-              />
-            </>
-          ) : (
-            <>
-              <Ligne
-                libelle="Loué avec un logement"
-                valeur={AFFICHAGE_OUI_NON(bien.loue_avec_logement)}
-              />
-              <Ligne
-                libelle="Services fournis"
-                valeur={AFFICHAGE_OUI_NON(bien.services_fournis)}
-              />
-              <Ligne
-                libelle="Courte durée"
-                valeur={AFFICHAGE_OUI_NON(bien.location_courte_duree)}
-              />
-            </>
-          )}
-        </Section>
-
-        <Section titre="Charges annuelles">
-          <Ligne libelle="Taxe foncière" valeur={euros(bien.taxe_fonciere)} />
-          {bien.en_copropriete && (
-            <Ligne
-              libelle="Copropriété (non récupérable)"
-              valeur={euros(bien.charges_copro_annuelles)}
-            />
-          )}
-          <Ligne
-            libelle="Assurance PNO"
-            valeur={euros(bien.assurance_pno_annuelle)}
-          />
-          {bien.type === "appartement" && (
-            <Ligne
-              libelle="Garantie loyers impayés"
-              valeur={euros(bien.assurance_gli_annuelle)}
-            />
-          )}
-          <Ligne
-            libelle="Travaux et entretien"
-            valeur={euros(bien.travaux_annuels)}
-          />
-          <Ligne
-            libelle="Frais de gestion"
-            valeur={euros(bien.frais_gestion_annuels)}
-          />
-          <div className="border-t border-border pt-2.5">
-            <Ligne
-              libelle="Total hors crédit"
-              valeur={formatEuros(chargesAnnuelles)}
-              accent
-            />
-          </div>
-        </Section>
-
-        <Section titre="Synthèse annuelle">
-          {loyersEff != null ? (
-            <>
-              <Ligne
-                libelle="Loyers encaissés"
-                valeur={formatEuros(loyersEff)}
-              />
-              <Ligne
-                libelle="Charges"
-                valeur={formatEuros(-chargesAnnuelles)}
-              />
-              {bien.credit && (
-                <Ligne
-                  libelle="Crédit (mensualités + assurance)"
-                  valeur={formatEuros(-serviceDetteAnnuel(bien))}
-                />
-              )}
-              <div className="border-t border-border pt-2.5">
-                <Ligne
-                  libelle="Cash-flow annuel"
-                  valeur={formatEuros(cashFlowAnnuel(bien) ?? 0, {
-                    signe: true,
-                  })}
-                  accent
-                />
-              </div>
-              <p className="pt-1 text-xs text-muted-foreground">
-                {vacant
-                  ? "Bien vacant : ces sorties courent sans loyers en face tant qu'il n'est pas loué."
-                  : "Avant impôts : l'imposition dépend de votre régime (micro-foncier ou réel) et de votre tranche d'imposition."}
-              </p>
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              Renseignez le loyer pour voir la synthèse annuelle.
-            </p>
-          )}
-        </Section>
-      </div>
-
-      <p className="mt-6 text-xs text-muted-foreground">
-        Informations données à titre indicatif, ne constituant pas un conseil
-        fiscal personnalisé.
-      </p>
     </div>
   );
 }

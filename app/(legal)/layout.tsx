@@ -1,25 +1,17 @@
-import { ScrollNavbar } from "@/components/ui/scroll-navigation-menu";
-import { Footer } from "@/components/ui/footer";
+import { Feuille } from "@/components/etabli/matieres";
+import { PagePublique } from "@/components/etabli/page-publique";
 
-/*
-  Coquille commune aux pages légales (mentions légales, confidentialité) :
-  navbar + article lisible centré + footer, cohérent avec les pages publiques
-  (guides, landing).
-*/
+/** Pages légales : une seule feuille, lisible, dans la coquille publique. */
 export default function LegalLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <>
-      <ScrollNavbar />
-      <main className="flex-1 pt-16">
-        <article className="mx-auto max-w-3xl px-4 py-14 sm:px-6">
-          {children}
-        </article>
-        <Footer />
-      </main>
-    </>
+    <PagePublique className="max-w-4xl">
+      <Feuille as="article" className="redaction !max-w-none sm:px-12 sm:py-11">
+        <div className="max-w-[44rem]">{children}</div>
+      </Feuille>
+    </PagePublique>
   );
 }

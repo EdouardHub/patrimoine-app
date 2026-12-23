@@ -21,26 +21,24 @@ export function familleFiscale(bien: Bien): FamilleFiscale {
   return "garage-box";
 }
 
+/** Location de tourisme : des séjours, des ménages. Ailleurs : un bail et des échéances. */
+export function estCourteDuree(
+  b: Pick<Bien, "type" | "location_meublee" | "type_location_meublee">
+): boolean {
+  return (
+    b.type === "appartement" &&
+    b.location_meublee &&
+    (b.type_location_meublee === "tourisme_classe" ||
+      b.type_location_meublee === "tourisme_non_classe")
+  );
+}
+
 /** Libellé du bien tenant compte du meublé (LMNP). */
 export function libelleBien(bien: Bien): string {
   if (bien.type === "appartement" && bien.location_meublee) {
     return "Logement meublé (LMNP)";
   }
   return libelleType(bien.type);
-}
-
-/** « votre parking » / « votre garage » / « votre box » / « votre appartement » */
-export function nomType(type: TypeBien): string {
-  switch (type) {
-    case "parking":
-      return "parking";
-    case "garage":
-      return "garage";
-    case "box":
-      return "box";
-    case "appartement":
-      return "appartement";
-  }
 }
 
 export function libelleType(type: TypeBien): string {
@@ -65,34 +63,5 @@ export function libelleUsage(bien: Bien): string | null {
       return "Stockage";
     case "mixte":
       return "Usage mixte";
-  }
-}
-
-/**
- * Un bien compte dans le seuil de franchise TVA seulement s'il relève du
- * stationnement. Un appartement d'habitation loué nu est exonéré par nature.
- */
-export function dansLeChampTva(bien: Bien): boolean {
-  if (bien.loue_avec_logement) return false; // suit l'exonération du logement
-  if (bien.type === "appartement") return false; // habitation nue exonérée
-  if (bien.type === "parking") return true;
-  return bien.usage_principal !== "stockage"; // stockage nu = local nu exonéré
-}
-
-/** Classes DPE interdites (G) ou bientôt interdites (F, puis E) à la location. */
-export function statutDpe(classe: import("../types").ClasseDpe): {
-  interdit: boolean;
-  gelLoyer: boolean;
-  echeance: string | null;
-} {
-  switch (classe) {
-    case "G":
-      return { interdit: true, gelLoyer: true, echeance: "depuis 2025" };
-    case "F":
-      return { interdit: false, gelLoyer: true, echeance: "1er janvier 2028" };
-    case "E":
-      return { interdit: false, gelLoyer: false, echeance: "1er janvier 2034" };
-    default:
-      return { interdit: false, gelLoyer: false, echeance: null };
   }
 }

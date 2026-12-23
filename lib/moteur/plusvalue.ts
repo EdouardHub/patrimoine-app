@@ -51,7 +51,7 @@ export function surtaxePlusValue(baseImposable: number): number {
   else if (pv <= 250_000) montant = 0.05 * pv;
   else if (pv <= 260_000) montant = 0.06 * pv - (260_000 - pv) * 0.25;
   else montant = 0.06 * pv;
-  return Math.round(montant * 100) / 100;
+  return Math.round(montant);
 }
 
 export interface EntreePlusValue {
@@ -93,7 +93,8 @@ export interface ResultatPlusValue {
   surtaxePossible: boolean;
 }
 
-const arrondi = (v: number) => Math.round(v * 100) / 100;
+/** À l'euro, comme la 2048-IMM : les lignes affichées s'additionnent. */
+const arrondi = Math.round;
 
 export function calculerPlusValue(e: EntreePlusValue): ResultatPlusValue {
   // Frais d'acquisition : réels, ou forfait 7,5 % si plus favorable
@@ -101,35 +102,38 @@ export function calculerPlusValue(e: EntreePlusValue): ResultatPlusValue {
   const forfaitFrais = e.acquisitionTitreOnereux
     ? e.prixAcquisition * FORFAIT_FRAIS_ACQUISITION
     : 0;
-  const fraisRetenus = Math.max(e.fraisAcquisitionReels ?? 0, forfaitFrais);
+  const fraisRetenus = arrondi(
+    Math.max(e.fraisAcquisitionReels ?? 0, forfaitFrais)
+  );
 
   const forfaitTravauxRetenu =
     e.appliquerForfaitTravaux && e.anneesDetention >= 5
-      ? e.prixAcquisition * FORFAIT_TRAVAUX
+      ? arrondi(e.prixAcquisition * FORFAIT_TRAVAUX)
       : 0;
 
   // LMNP (LF 2025) : les amortissements déduits sont réintégrés, ils minorent
   // le prix de revient (donc augmentent la plus-value). 0 hors meublé au réel.
-  const amortissementsReintegres = Math.max(0, e.amortissementsReintegres ?? 0);
-
-  const prixRevient = arrondi(
-    e.prixAcquisition +
-      fraisRetenus +
-      forfaitTravauxRetenu -
-      amortissementsReintegres
+  const amortissementsReintegres = arrondi(
+    Math.max(0, e.amortissementsReintegres ?? 0)
   );
 
-  const brute = e.prixCession - prixRevient;
+  const prixRevient =
+    arrondi(e.prixAcquisition) +
+    fraisRetenus +
+    forfaitTravauxRetenu -
+    amortissementsReintegres;
+
+  const brute = arrondi(e.prixCession) - prixRevient;
 
   const socle: Omit<
     ResultatPlusValue,
     "exonere15k" | "moinsValue" | "impotIR" | "impotPS" | "impotTotal" | "netVendeur"
   > = {
     prixRevient,
-    fraisRetenus: arrondi(fraisRetenus),
-    forfaitTravauxRetenu: arrondi(forfaitTravauxRetenu),
-    amortissementsReintegres: arrondi(amortissementsReintegres),
-    plusValueBrute: arrondi(Math.max(0, brute)),
+    fraisRetenus,
+    forfaitTravauxRetenu,
+    amortissementsReintegres,
+    plusValueBrute: Math.max(0, brute),
     abattementIRPct: abattementIR(e.anneesDetention),
     abattementPSPct: abattementPS(e.anneesDetention),
     baseIR: 0,
@@ -167,7 +171,7 @@ export function calculerPlusValue(e: EntreePlusValue): ResultatPlusValue {
   const impotIR = arrondi(baseIR * TAUX_IR_PV);
   const impotPS = arrondi(basePS * TAUX_PS_PV);
   const surtaxe = surtaxePlusValue(baseIR);
-  const impotTotal = arrondi(impotIR + impotPS + surtaxe);
+  const impotTotal = impotIR + impotPS + surtaxe;
 
   return {
     ...socle,
@@ -179,7 +183,7 @@ export function calculerPlusValue(e: EntreePlusValue): ResultatPlusValue {
     impotPS,
     surtaxe,
     impotTotal,
-    netVendeur: arrondi(e.prixCession - impotTotal),
+    netVendeur: arrondi(e.prixCession) - impotTotal,
     surtaxePossible: surtaxe > 0,
   };
 }
