@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RetourMesBiens } from "./retour";
 
 /* Le haut et le bas des pages qui entourent la partie. */
 
@@ -8,6 +9,7 @@ export function EnteteJeu() {
       <Link href="/jeu" className="j-marque">
         Pierre à pierre
       </Link>
+      <RetourMesBiens />
     </header>
   );
 }
