@@ -145,7 +145,7 @@ export const CHAMPS: Champ[] = [
   { cle: "bailleur", libelle: "Propriétaire", genre: "texte", groupe: "Parties", docs: SIGNES, requis: true, aide: "Prénom et nom, ou société." },
   { cle: "bailleur_adresse", libelle: "Son adresse", genre: "texte", groupe: "Parties", docs: SIGNES, requis: true },
   {
-    cle: "bailleur_qualite", libelle: "Qualité", genre: "choix", groupe: "Parties", docs: ["bail"], types: RESIDENCE,
+    cle: "bailleur_qualite", libelle: "Qualité", genre: "choix", groupe: "Parties", docs: ["bail", "caution"], types: RESIDENCE,
     options: [["physique", "Particulier"], ["sci_familiale", "SCI familiale"], ["morale", "Autre société"]],
   },
   { cle: "bailleur_email", libelle: "Son e-mail", genre: "texte", groupe: "Parties", docs: ["bail"], aide: "Facultatif." },
@@ -239,7 +239,7 @@ export const CHAMPS: Champ[] = [
   { cle: "energie", libelle: "Dépenses annuelles d'énergie", genre: "texte", groupe: "Énergie et travaux", docs: ["bail", "annonce"], types: RESIDENCE, requis: true, aide: "Sur le DPE : « entre 620 et 890 € »." },
   { cle: "energie_annee", libelle: "Prix de l'énergie de", genre: "texte", groupe: "Énergie et travaux", docs: ["bail", "annonce"], types: RESIDENCE, requis: true, aide: "Année de référence, sur le DPE." },
   { cle: "classe_climat", libelle: "Classe climat", genre: "choix", groupe: "Énergie et travaux", docs: ["annonce"], types: RESIDENCE, requis: true, options: [["", "Non renseignée"], ...LETTRES.map((x) => [x, x] as const)], aide: "Seconde lettre du DPE." },
-  { cle: "travaux", libelle: "Travaux depuis le dernier locataire", genre: "long", groupe: "Énergie et travaux", docs: ["bail"], types: RESIDENCE, large: true, aide: "Nature et montant : amélioration ou mise aux normes de décence." },
+  { cle: "travaux", libelle: "Travaux depuis le dernier locataire", genre: "long", groupe: "Énergie et travaux", docs: ["bail"], types: RESIDENCE, large: true, aide: "Nature et montant : amélioration ou mise aux normes de décence. À part, ceux des six derniers mois." },
 
   /* ── Clauses ───────────────────────────────────────────────────────────── */
   { cle: "clause_assurance", libelle: "Résiliation à défaut d'assurance", genre: "case", groupe: "Clauses", docs: ["bail"], types: RESIDENCE, large: true },
@@ -259,7 +259,7 @@ export const CHAMPS: Champ[] = [
   { cle: "etat_le", libelle: "Établi le", genre: "date", groupe: "Remise des clés", docs: ["etat-des-lieux", "inventaire"], aide: "Vide : à dater à la main." },
   { cle: "salles", libelle: "Pièces à décrire", genre: "long", groupe: "Remise des clés", docs: ["etat-des-lieux"], requis: true, large: true, aide: "Une par ligne." },
   { cle: "compteurs", libelle: "Compteurs", genre: "long", groupe: "Remise des clés", docs: ["etat-des-lieux"], types: LOGEMENT, aide: "Un par ligne." },
-  { cle: "cles", libelle: "Clés et accès", genre: "long", groupe: "Remise des clés", docs: ["etat-des-lieux"], aide: "Un type par ligne." },
+  { cle: "cles", libelle: "Clés et accès", genre: "long", groupe: "Remise des clés", docs: ["etat-des-lieux"], aide: "Une ligne par accès : ce que la clé ouvre." },
   { cle: "mobilier", libelle: "Mobilier", genre: "long", groupe: "Remise des clés", docs: ["inventaire"], requis: true, large: true, aide: "Un par ligne, avec le nombre : « Assiettes : 6 ». Les premiers sont ceux que le décret impose." },
 
   /* ── Signature ─────────────────────────────────────────────────────────── */
@@ -406,6 +406,10 @@ export function controles(c: Contexte, jour: string): string[] {
   if (document === "caution" && bien.assurance_gli_annuelle && !b.etudiant)
     l.push(
       "Assurance loyers impayés sur la fiche : une caution ne peut s'y ajouter que pour un étudiant ou un apprenti."
+    );
+  if (document === "caution" && b.bailleur_qualite === "morale")
+    l.push(
+      "Bailleur société, hors SCI familiale : la caution d'un particulier n'est permise que pour un étudiant non boursier."
     );
   return l;
 }
