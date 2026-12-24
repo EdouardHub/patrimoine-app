@@ -428,7 +428,7 @@ export function rembourser(avant: Partie, id: string, montant: number): Partie {
       b.credit = false;
       b.credit_montant = null;
       b.credit_mensualite = null;
-      dire(e, { objet: "recu", titre: `Prêt remboursé, ${b.nom}`, bienId: id, poids: 2 });
+      dire(e, { objet: "recu", titre: `${b.nom} : prêt remboursé`, bienId: id, poids: 2 });
       return;
     }
     const jour = jourDe(e);

@@ -15,7 +15,8 @@ import {
   type Choix,
   type Partie,
 } from "./etat";
-import { bornesLoyer, chanceLouer, delaiLouer, peutLouer, proposer } from "./location";
+import { tirage } from "./hasard";
+import { bornesLoyer, candidat, chanceLouer, delaiLouer, peutLouer, proposer } from "./location";
 import { VILLES } from "./lieux";
 import {
   CHANTIERS,
@@ -109,7 +110,7 @@ export function acheter(e: Partie) {
     dire(e, {
       objet: "courrier",
       titre: "La signature n'a pas lieu",
-      detail: `L'apport n'était plus sur le compte. Le dépôt est perdu : ${eur(perdu)}`,
+      detail: `L'apport n'était plus sur le compte${perdu ? `. Le dépôt est perdu : ${eur(perdu)}` : ""}`,
       poids: 3,
     });
     return;
@@ -169,15 +170,14 @@ export function acheter(e: Partie) {
   });
   if (occupe && a.usage === "louer") {
     // Vendu avec son locataire : le bail continue.
+    const charges = provisionsDe(traits, mondeDe(e));
+    const deja = candidat(tirage(e.graine, "occupant", a.annonce.id), b, occupe.loyer + charges);
     fiche.usage = "nu";
     fiche.demande = occupe.loyer;
     fiche.vacantDepuis = null;
     fiche.dernierLoyer = occupe.loyer;
     fiche.locataire = {
-      nom: "Mme Vasseur",
-      situation: "Fonction publique",
-      revenu: Math.round((occupe.loyer * 3.1) / 10) * 10,
-      garantie: "aucune",
+      ...deja,
       projet: "long",
       entree: e.mois - 30,
       soin: 0.7,
@@ -185,13 +185,13 @@ export function acheter(e: Partie) {
       du: 0,
       impaye: 0,
       procedure: null,
-      couvert: false,
+      couvert: deja.garantie === "visale",
     };
     Object.assign(b, {
       actuellement_loue: true,
       loyer_mensuel: occupe.loyer,
-      charges_recuperables_mensuelles: provisionsDe(traits, mondeDe(e)),
-      bail_locataire: "Mme Vasseur",
+      charges_recuperables_mensuelles: charges,
+      bail_locataire: deja.nom,
       bail_debut: ajouterMois(jour, -30),
       bail_fin: ajouterMois(jour, 6),
       bail_depot: occupe.loyer,
@@ -302,7 +302,7 @@ export function demanderUsage(e: Partie, b: Bien) {
   demander(e, {
     cle: "usage",
     objet: "cles",
-    titre: `Que faire de ${b.nom} ?`,
+    titre: `${b.nom}, qu'en faire ?`,
     texte: bloque ? `${bloque}.` : `${v.nom}, ${f.traits.surface} m². Il est à vous et il est vide.`,
     bienId: b.id,
     choix,

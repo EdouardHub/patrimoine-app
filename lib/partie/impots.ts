@@ -1,3 +1,4 @@
+import type { Bien } from "@/lib/types";
 import { anneeDe } from "@/lib/dates";
 import { amortissementEstime, fiscalAnnee } from "@/lib/moteur/fiscal";
 import { DERNIER_MILLESIME, type Millesime } from "@/lib/moteur/millesimes";
@@ -28,11 +29,23 @@ export const COMPTABLE = 480;
 /** En dessous, on ne dérange pas. */
 const SEUIL = 120;
 
+/** Un logement vide que personne ne propose ne se déclare pas, et ses charges ne se déduisent pas. */
+const enLocation = (e: Partie, b: Bien, annee: number) => {
+  const f = e.fiches[b.id];
+  return (
+    f.locataire != null ||
+    f.demande != null ||
+    f.chantier != null ||
+    f.usage === "sejours" ||
+    e.suivi.loyers.some((l) => l.bien_id === b.id && l.recu > 0 && anneeDe(l.mois) === annee)
+  );
+};
+
 /** Le 31 décembre, l'année est arrêtée : un prêt renégocié ensuite n'y change rien. */
 export function arreterAnnee(e: Partie) {
   const annee = anneeCourante(e);
   const biens = [
-    ...loues(e),
+    ...loues(e).filter((b) => enLocation(e, b, annee)),
     ...e.anciens.filter((a) => anneeDe(a.venduLe) === annee),
   ];
   if (!biens.length) return;
@@ -142,7 +155,10 @@ export function declarer(e: Partie) {
         {
           cle: "changer",
           libelle: autre === "reel" ? "Passer au réel" : "Revenir au micro",
-          effet: `${formatEuros(Math.max(0, total))} au lieu de ${formatEuros(Math.max(0, base))}`,
+          effet:
+            total < 0
+              ? `Un déficit, et ${formatEuros(-total)} d'impôt en moins`
+              : `${formatEuros(total)} au lieu de ${formatEuros(base)}`,
         },
         { cle: "garder", libelle: "Ne rien changer" },
       ],

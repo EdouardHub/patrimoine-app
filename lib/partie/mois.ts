@@ -4,7 +4,7 @@ import { formatEuros } from "@/lib/format";
 import { mensualiteTheorique } from "@/lib/suivi";
 import { repondreAlea, survenir, tenirPromesses, vivreConjoint } from "./aleas";
 import { acheter, demanderUsage, repondreUsage } from "./achat";
-import { coutVie, impotSalaires, revenuDe, revenus } from "./budget";
+import { budget, coutVie, impotSalaires, revenuDe, revenus } from "./budget";
 import { decompte, chanceVendre, prixMarche, vendre } from "./cession";
 import {
   ageDe,
@@ -14,7 +14,9 @@ import {
   demander,
   dettes,
   dire,
+  DUREE_PLAN,
   echeanceDuMois,
+  enPlan,
   jourDe,
   mondeDe,
   numero,
@@ -58,7 +60,7 @@ import {
 } from "./logement";
 import { DEFAUTS } from "./marche";
 import { heuresBiens, heuresDe, tranquilliteVisee } from "./mesures";
-import { mondeAu, PHASES, TERME_ENCADREMENT, type Phase } from "./monde";
+import { mondeAu, PHASES, tauxLivret, TERME_ENCADREMENT, type Phase } from "./monde";
 import { DELAI_RACHAT } from "./personnages";
 import { avancement, PROJETS } from "./projets";
 
@@ -137,6 +139,30 @@ function travailler(e: Partie) {
   if (moi.conjoint) bouger(e, "salaire", Math.round(revenuDe(moi.conjoint, e.mois)));
 }
 
+/** Ce qui dort sur le compte est placé, sauf de quoi passer le mois. Les intérêts tombent en janvier. */
+const COURANT = 1500;
+function placer(e: Partie) {
+  if (civil(e) !== 1) return;
+  const interets = Math.round(
+    e.releves
+      .slice(-12)
+      .reduce(
+        (s, r) =>
+          s + (Math.max(0, r.compte - COURANT) * tauxLivret(mondeAu(e.graine, r.mois))) / 1200,
+        0
+      )
+  );
+  if (interets < 1) return;
+  bouger(e, "epargne", interets);
+  if (interets < 20) return;
+  dire(e, {
+    objet: "tirelire",
+    titre: "Intérêts de l'épargne",
+    detail: `${eur(interets)}, livret à ${tauxLivret(mondeDe(e)).toLocaleString("fr-FR")} %`,
+    poids: 1,
+  });
+}
+
 function vivre(e: Partie) {
   const monde = mondeDe(e);
   bouger(e, "vie", -Math.round(coutVie(e)));
@@ -179,7 +205,7 @@ function vieillir(e: Partie, b: Bien, f: Fiche) {
     traits.etat = (traits.etat - 1) as Etat;
     dire(e, {
       objet: "note",
-      titre: `${b.nom} a pris de l'âge`,
+      titre: `${b.nom} : un coup de vieux`,
       detail: traits.etat === 0 ? "Tout serait à refaire" : "Peintures ternes, joints noircis",
       bienId: b.id,
       poids: 1,
@@ -239,13 +265,13 @@ function finirChantier(e: Partie, b: Bien, f: Fiche) {
     if (cle !== "rafraichir") f.dernierLoyer = null;
     dire(e, {
       objet: "outils",
-      titre: `Chantier terminé, ${b.nom}`,
+      titre: `${b.nom} : chantier terminé`,
       detail: cle === "energie" ? `Classé ${f.traits.dpe}` : CHANTIERS[cle].libelle,
       bienId: b.id,
       poids: 2,
     });
   } else {
-    dire(e, { objet: "outils", titre: `${b.nom} est de nouveau habitable`, bienId: b.id, poids: 1 });
+    dire(e, { objet: "outils", titre: `${b.nom} : de nouveau habitable`, bienId: b.id, poids: 1 });
   }
   if (f.usage !== "habite" && f.usage !== "sejours") f.vacantDepuis = e.mois;
   if (f.demande != null && !f.locataire) {
@@ -477,7 +503,7 @@ function chercher(e: Partie, b: Bien, f: Fiche) {
       const { marche } = bornesLoyer(e, b, meuble);
       dire(e, {
         objet: "visite",
-        titre: `Toujours personne, ${b.nom}`,
+        titre: `${b.nom} : toujours personne`,
         detail:
           f.demande > marche * 1.04
             ? `${eur(f.demande)} demandés, le marché est à ${eur(marche)}`
@@ -494,13 +520,13 @@ function chercher(e: Partie, b: Bien, f: Fiche) {
   if (!logement || f.agence) {
     const c = logement ? meilleur(liste, cc) : liste[0];
     installer(e, b, c, h);
-    dire(e, { objet: "cles", titre: `${b.nom} est loué`, detail: `${c.nom}, ${eur(f.demande)} par mois`, bienId: b.id, poids: 1 });
+    dire(e, { objet: "cles", titre: `${b.nom} : c'est loué`, detail: `${c.nom}, ${eur(f.demande)} par mois`, bienId: b.id, poids: 1 });
     return;
   }
   demander(e, {
     cle: "candidats",
     objet: "visite",
-    titre: combien > 1 ? `${combien} dossiers pour ${b.nom}` : `Un dossier pour ${b.nom}`,
+    titre: `${b.nom} : ${combien > 1 ? `${combien} dossiers` : "un dossier"}`,
     texte: `Loyer ${eur(cc)} charges comprises. Vous choisissez.`,
     bienId: b.id,
     candidats: liste,
@@ -529,7 +555,7 @@ function vendreEventuel(e: Partie, b: Bien, f: Fiche): boolean {
     demander(e, {
       cle: "offre",
       objet: "panneau",
-      titre: `Une offre pour ${b.nom}`,
+      titre: `${b.nom} : une offre`,
       texte: `${eur(offre)}, financement en règle. Une fois ${d.restant > 0 ? "le prêt remboursé et " : ""}les frais et l'impôt payés, il vous resterait ${eur(d.net)}.`,
       bienId: b.id,
       donnees: { offre },
@@ -543,7 +569,7 @@ function vendreEventuel(e: Partie, b: Bien, f: Fiche): boolean {
     const marche = prixMarche(e, b);
     dire(e, {
       objet: "panneau",
-      titre: `Pas d'acheteur, ${b.nom}`,
+      titre: `${b.nom} : pas d'acheteur`,
       detail: f.vente.prix > marche * 1.03 ? `Le marché est autour de ${eur(marche)}` : "Le marché est lent",
       bienId: b.id,
       poids: 1,
@@ -590,6 +616,12 @@ function tenir(e: Partie, b: Bien) {
 
 function surveiller(e: Partie) {
   if (e.compte >= 0) return;
+  if (e.vecus.effacement != null) {
+    // Plus de découvert possible : ce qui manque, on s'en passe.
+    bouger(e, "vie", -e.compte);
+    ressentir(e, "Se priver", -4);
+    return;
+  }
   bouger(e, "autre", -Math.round((-e.compte * 0.16) / 12 + 9));
   const suite = [1, 2, 3].every((k) => e.decouverts.includes(e.mois - k));
   const dansLAnnee = e.decouverts.filter((m) => e.mois - m < 12).length;
@@ -599,22 +631,26 @@ function surveiller(e: Partie) {
   e.decouverts.push(e.mois);
   const revenu = Math.max(600, revenus(e));
   if (e.courrier.some((m) => m.cle === "convocation")) return;
+  // Une vente est en route, ou la réponse précédente n'a pas eu le temps de porter : la banque attend.
+  if (e.biens.some((b) => e.fiches[b.id].cession)) return;
+  if (e.vecus.convocation != null && e.mois - e.vecus.convocation < 3) return;
   if (!suite && e.compte > -revenu) return;
 
-  const candidats = e.biens
-    .filter((b) => !e.fiches[b.id].cession)
+  const meilleurBien = e.biens
     .map((b) => ({ b, net: decompte(e, b, prixMarche(e, b) * 0.92).net }))
     .filter((x) => x.net > 0)
     // Son propre toit en dernier.
     .sort((x, y) => {
       const chez = (b: Bien) => (e.fiches[b.id].usage === "habite" ? 1 : 0);
       return chez(x.b) - chez(y.b) || y.net - x.net;
-    });
-  const meilleurBien = candidats[0];
+    })[0];
   if (meilleurBien && (e.compte < -3.5 * revenu || dansLAnnee >= 9)) {
     vendre(e, meilleurBien.b, prixMarche(e, meilleurBien.b) * 0.86, true);
     return;
   }
+  e.vecus.convocation = e.mois;
+  const plan = enPlan(e);
+  const loues = e.biens.some((b) => e.fiches[b.id].usage !== "habite");
   const montant = Math.ceil((-e.compte + 1500) / 100) * 100;
   const mensualite = Math.round(mensualiteTheorique(montant, 7.5, 48));
   const regroupes = e.dettes.filter((d) => d.libelle === "Regroupement").length;
@@ -626,19 +662,61 @@ function surveiller(e: Partie) {
     texte: `${eur(-e.compte)} de découvert. Le ton est aimable, le rendez-vous ne l'est pas.`,
     donnees: { montant, mensualite, aide, ...(meilleurBien && { bien: meilleurBien.b.id }) },
     choix: [
-      ...(regroupes < 2
+      ...(regroupes < 2 && !plan
         ? [{ cle: "pret", libelle: "Regrouper en un crédit", effet: `${eur(mensualite)} par mois pendant quatre ans` }]
         : []),
       ...(meilleurBien
-        ? [{ cle: "vendre", libelle: `Vendre ${meilleurBien.b.nom} vite`, effet: `Il resterait ${eur(meilleurBien.net)}` }]
+        ? [{ cle: "vendre", libelle: "Vendre au plus vite", effet: `${meilleurBien.b.nom}, il resterait ${eur(meilleurBien.net)}` }]
         : []),
       ...(e.vecus.famille == null
         ? [{ cle: "famille", libelle: "Demander à la famille", effet: `${eur(aide)}, une seule fois` }]
         : []),
-      ...(meilleurBien
-        ? []
-        : [{ cle: "plan", libelle: "Déposer un dossier de surendettement", effet: "Cinq ans sans pouvoir emprunter" }]),
+      // On peut déposer un dossier pour garder son toit, pas pour garder un bien loué qui paierait tout.
+      ...(!plan && (!meilleurBien || e.fiches[meilleurBien.b.id].usage === "habite")
+        ? [{ cle: "plan", libelle: "Déposer un dossier de surendettement", effet: `${loues ? "Les biens loués sont vendus, la dette étalée" : "La dette est étalée"}. Cinq ans sans pouvoir emprunter` }]
+        : []),
+      ...(plan && !meilleurBien
+        ? [{ cle: "effacement", libelle: "Demander l'effacement des dettes", effet: `${e.biens.length ? "Tout est vendu, le reste s'éteint" : "Elles s'éteignent"}. Cinq ans sans prêt ni découvert` }]
+        : []),
     ],
+  });
+}
+
+/** Ce que la commission de surendettement fait vendre, et l'achat qu'elle arrête. */
+function liquider(e: Partie, biens: Bien[]) {
+  for (const b of biens) vendre(e, b, prixMarche(e, b) * 0.9, true);
+  if (e.achat) {
+    e.achat = null;
+    dire(e, { objet: "banque", titre: "La banque retire son accord", detail: "Un dossier de surendettement est ouvert", poids: 1 });
+  }
+}
+
+/** Le plan étale ce que le foyer peut rendre en vivant de peu ; ce qui dépasse est effacé. */
+function etaler(e: Partie) {
+  liquider(e, e.biens.filter((b) => e.fiches[b.id].usage !== "habite"));
+  e.moi.train = "serre";
+  const du =
+    Math.max(0, -e.compte) +
+    e.dettes.reduce((s, d) => s + (d.credit ? d.mensualite * d.reste : 0), 0);
+  e.dettes = e.dettes.filter((d) => !d.credit);
+  bouger(e, "autre", Math.max(0, -e.compte));
+  const possible = Math.max(0, budget(e).reste) * 0.8;
+  const mensualite = Math.round(Math.min(du / DUREE_PLAN, possible));
+  const efface = Math.round((du - mensualite * DUREE_PLAN) / 100) * 100;
+  if (mensualite > 0)
+    e.dettes.push({ libelle: "Plan de surendettement", mensualite, reste: DUREE_PLAN, credit: true });
+  e.vecus.surendettement = e.mois;
+  ressentir(e, "Le dossier de surendettement", -14);
+  dire(e, {
+    objet: "banque",
+    titre: "Dossier de surendettement accepté",
+    detail: [
+      mensualite > 0 && `${eur(mensualite)} par mois pendant cinq ans`,
+      efface > 0 && `${eur(efface)} effacés`,
+    ]
+      .filter(Boolean)
+      .join(", "),
+    poids: 3,
   });
 }
 
@@ -724,6 +802,7 @@ export function avancer(avant: Partie): Partie {
   e.mois++;
   e.flux = [];
   travailler(e);
+  placer(e);
   vivre(e);
   vivreConjoint(e);
   for (const b of [...e.biens]) if (e.biens.includes(b)) tenir(e, b);
@@ -812,7 +891,7 @@ function repondreSuite(e: Partie, m: Message, choix: string, h: Tirage) {
       const c = m.candidats?.[Number(choix.slice(1))];
       if (!c || choix === "attendre") return;
       installer(e, b, c, h);
-      dire(e, { objet: "cles", titre: `${b.nom} est loué`, detail: `${c.nom}, ${eur(b.loyer_mensuel!)} par mois`, bienId: b.id, poids: 1 });
+      dire(e, { objet: "cles", titre: `${b.nom} : c'est loué`, detail: `${c.nom}, ${eur(b.loyer_mensuel!)} par mois`, bienId: b.id, poids: 1 });
       return;
     }
     case "depart": {
@@ -871,13 +950,15 @@ function repondreBanque(e: Partie, m: Message, choix: string) {
   } else if (choix === "vendre") {
     const b = e.biens.find((x) => x.id === m.donnees?.bien);
     if (b) e.fiches[b.id].cession = { prix: Math.round(prixMarche(e, b) * 0.92), acte: e.mois + 2 };
-  } else {
-    const mensualite = Math.ceil(-Math.min(0, e.compte) / 60);
-    e.compte = Math.max(e.compte, 0);
-    e.dettes.push({ libelle: "Plan de surendettement", mensualite, reste: 60, credit: true });
+  } else if (choix === "plan") etaler(e);
+  else {
+    liquider(e, e.biens);
+    e.dettes = e.dettes.filter((d) => !d.credit);
+    bouger(e, "autre", Math.max(0, -e.compte));
     e.vecus.surendettement = e.mois;
-    ressentir(e, "Le dossier de surendettement", -14);
-    dire(e, { objet: "banque", titre: "Dossier de surendettement accepté", detail: `${eur(mensualite)} par mois pendant cinq ans`, poids: 3 });
+    e.vecus.effacement = e.mois;
+    ressentir(e, "Repartir de zéro", -10);
+    dire(e, { objet: "banque", titre: "Les dettes sont effacées", detail: "Cinq ans sans prêt ni découvert", poids: 3 });
   }
 }
 

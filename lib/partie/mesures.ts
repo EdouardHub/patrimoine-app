@@ -128,3 +128,15 @@ export function direTranquillite(v: number): string {
   if (v >= 28) return "Sous tension";
   return "À bout";
 }
+
+/* ── Le mur ───────────────────────────────────────────────────────────────── */
+
+const UNITES = [500, 1000, 2000, 5000, 10_000, 20_000, 50_000, 100_000, 200_000];
+/** La valeur des biens en pierres : la plus petite unité qui tient en six rangs, et ce qui reste dû. */
+export function enPierres(valeur: number, dette: number) {
+  const unite = UNITES.find((u) => valeur / u <= 54) ?? UNITES[UNITES.length - 1];
+  const total = Math.round(valeur / unite);
+  if (total < 1) return null;
+  const dues = Math.max(0, Math.min(total, Math.round(dette / unite)));
+  return { unite, payees: total - dues, dues };
+}

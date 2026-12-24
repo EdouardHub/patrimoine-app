@@ -41,11 +41,11 @@ export function aVenir(e: Partie): Echeance[] {
     const f = e.fiches[b.id];
     const nom = b.nom ?? "";
     if (f.chantier)
-      ajouter({ cle: `chantier-${b.id}`, mois: f.chantier.fin, objet: "outils", titre: `Fin du chantier, ${nom}`, bienId: b.id });
+      ajouter({ cle: `chantier-${b.id}`, mois: f.chantier.fin, objet: "outils", titre: `${nom} : fin du chantier`, bienId: b.id });
     if (f.cession)
-      ajouter({ cle: `cession-${b.id}`, mois: f.cession.acte, objet: "panneau", titre: `Vente signée, ${nom}`, bienId: b.id });
+      ajouter({ cle: `cession-${b.id}`, mois: f.cession.acte, objet: "panneau", titre: `${nom} : signature de la vente`, bienId: b.id });
     if (f.marques.conge != null)
-      ajouter({ cle: `conge-${b.id}`, mois: f.marques.conge, objet: "cles", titre: `Fin du bail, ${nom}`, bienId: b.id });
+      ajouter({ cle: `conge-${b.id}`, mois: f.marques.conge, objet: "cles", titre: `${nom} : fin du bail`, bienId: b.id });
     if (f.marques.famille != null && f.part < 1 && !achat?.rachat)
       ajouter({
         cle: "frere",
@@ -60,7 +60,7 @@ export function aVenir(e: Partie): Echeance[] {
         cle: `dpe-${b.id}`,
         mois: rang(interdit.depuis),
         objet: "note",
-        titre: `Classé ${interdit.classe}, plus de nouveau bail, ${nom}`,
+        titre: `${nom}, classé ${interdit.classe} : plus de nouveau bail`,
         bienId: b.id,
       });
   }
@@ -79,7 +79,7 @@ export function aVenir(e: Partie): Echeance[] {
   if (moi.travail.contrat !== "retraite")
     ajouter({ cle: "retraite", mois: retraite, objet: "releve", titre: "La retraite" });
   for (const [i, d] of e.dettes.entries())
-    ajouter({ cle: `dette-${i}`, mois: e.mois + d.reste, objet: "recu", titre: `Dernière mensualité, ${d.libelle.toLowerCase()}` });
+    ajouter({ cle: `dette-${i}`, mois: e.mois + d.reste, objet: "recu", titre: d.credit ? `Dernière mensualité, ${d.libelle.toLowerCase()}` : `${d.libelle} : c'est fini` });
 
   const civil = Number(jourDe(e).slice(5, 7));
   const prochain = (m: number) => e.mois + ((m - civil + 12) % 12 || 12);

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { tirage } from "../hasard";
 import { CLES_VILLE, tension, trajet, VILLES } from "../lieux";
 import { annoncesAu, repondreOffre } from "../marche";
-import { mondeAu, TAUX_DEPART, tauxPour } from "../monde";
+import { mondeAu, TAUX_DEPART, tauxLivret, tauxPour } from "../monde";
 
 describe("le hasard", () => {
   it("rend toujours la même chose pour la même clé", () => {
@@ -26,6 +26,12 @@ describe("le monde", () => {
     expect(tauxPour(m, 15)).toBe(3.55);
     expect(tauxPour(m, 25)).toBe(3.9);
     expect(CLES_VILLE.every((c) => m.prix[c] === 1)).toBe(true);
+  });
+
+  it("rémunère l'épargne comme le livret A : 1,7 % au départ, jamais moins de 0,5 %", () => {
+    expect(tauxLivret(mondeAu(7, 0))).toBe(1.7);
+    expect(tauxLivret({ irl: 3, taux: 5 })).toBe(3.1);
+    expect(tauxLivret({ irl: 0, taux: 1.5 })).toBe(0.5);
   });
 
   it("ne dépend pas de l'ordre dans lequel on le regarde", () => {

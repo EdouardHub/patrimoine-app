@@ -4,9 +4,9 @@ import { aVenir } from "../avenir";
 import { etatBien } from "../dire";
 import { partirDe, traitsReels, villeDuBien, type DossierReel, type Reponses } from "../depuis";
 import { echeanceDuMois, jourDe, restantDu, valeurBien } from "../etat";
-import { batimentJeu, HAUTEURS, lotirJeu, planPour, surLaCarte } from "../plateau";
+import { batimentJeu, lotirJeu, PLACES, planPour, surLaCarte } from "../plateau";
 import { commencer } from "../personnages";
-import { VILLES } from "../lieux";
+import { CLES_VILLE, VILLES } from "../lieux";
 import { vivre } from "./robot";
 
 const REPONSES: Reponses = {
@@ -108,22 +108,53 @@ describe("le plateau", () => {
   it("donne à chaque ville son bâtiment, et au reste le sien", () => {
     expect(batimentJeu({ ville: "paris", sorte: "t2", epoque: "ancien" })).toBe("haussmann");
     expect(batimentJeu({ ville: "paris", sorte: "t2", epoque: "recent" })).toBe("residence");
+    expect(batimentJeu({ ville: "paris", sorte: "t2", epoque: "annees-80" })).toBe("immeuble");
+    expect(batimentJeu({ ville: "brest", sorte: "t2", epoque: "apres-guerre" })).toBe("perret");
     expect(batimentJeu({ ville: "paris", sorte: "box", epoque: "ancien" })).toBe("box");
     expect(batimentJeu({ ville: "brest", sorte: "maison", epoque: "ancien" })).toBe("pavillon");
   });
 
-  it("pose les hauts derrière et laisse les terrains libres devant", () => {
-    const lots = lotirJeu([{ batiment: "box" }, { batiment: "canut" }, { batiment: "pavillon" }], planPour(4));
-    expect(lots.map((l) => l.occupant?.batiment)).toEqual(["canut", "pavillon", "box", undefined]);
-    expect(HAUTEURS.canut).toBeGreaterThan(HAUTEURS.pavillon);
+  it("met chez soi devant, et ne déplace personne quand on achète", () => {
+    const chez = { cle: "chez", batiment: "haussmann", chez: true } as const;
+    const ou = (n: number) =>
+      lotirJeu(
+        [chez, ...Array.from({ length: n }, (_, i) => ({ cle: `b${i}`, batiment: "canut" as const, chez: false }))],
+        planPour(6)
+      ).map((l) => l.occupant?.cle ?? "");
+    expect(ou(2)).toEqual(["b0", "b1", "", "", "", "chez"]);
+    // Le troisième va à droite : ni derrière chez soi, ni devant le premier.
+    expect(ou(3)).toEqual(["b0", "b1", "", "", "b2", "chez"]);
+    for (let n = 1; n < 4; n++)
+      ou(n).forEach((cle, i) => {
+        if (cle) expect(ou(n + 1)[i]).toBe(cle);
+      });
+    expect(ou(4).filter((c) => !c)).toHaveLength(1);
+  });
+
+  it("ne cache pas un garage derrière un immeuble", () => {
+    const lots = lotirJeu(
+      [
+        { batiment: "haussmann", chez: true },
+        { batiment: "box" },
+        { batiment: "canut" },
+        { batiment: "canut" },
+        { batiment: "canut" },
+      ],
+      planPour(6)
+    );
+    const box = lots.find((l) => l.occupant?.batiment === "box")!;
+    const devant = lots.find((l) => Math.abs(l.x - box.x - 8.4) < 1 && Math.abs(l.z - box.z - 8.4) < 1);
+    expect(devant?.occupant ?? null).toBeNull();
   });
 
   it("garde chaque ville sur la carte", () => {
-    for (const v of Object.values(VILLES)) {
-      const p = surLaCarte(v.ou);
-      for (const c of [p.left, p.top]) {
-        expect(parseFloat(c)).toBeGreaterThan(5);
-        expect(parseFloat(c)).toBeLessThan(95);
+    for (const c of CLES_VILLE) {
+      const [lon, lat] = VILLES[c].ou;
+      expect(Math.hypot(PLACES[c][0] - lon, PLACES[c][1] - lat)).toBeLessThan(0.5);
+      const p = surLaCarte(PLACES[c]);
+      for (const v of [p.left, p.top]) {
+        expect(parseFloat(v)).toBeGreaterThan(5);
+        expect(parseFloat(v)).toBeLessThan(95);
       }
     }
   });

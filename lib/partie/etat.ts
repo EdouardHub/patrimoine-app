@@ -223,6 +223,7 @@ export interface Fait {
 
 export type GenreFlux =
   | "salaire"
+  | "epargne"
   | "vie"
   | "toit"
   | "impot"
@@ -420,6 +421,11 @@ export function bouger(e: Partie, genre: GenreFlux, montant: number, bienId?: st
   const f = bienId ? e.fiches[bienId] : undefined;
   if (f) f.cumul[genre] = (f.cumul[genre] ?? 0) + montant;
 }
+
+/** Un plan de surendettement court cinq ans, pendant lesquels personne ne prête. */
+export const DUREE_PLAN = 60;
+export const enPlan = (e: Partie) =>
+  e.vecus.surendettement != null && e.mois - e.vecus.surendettement < DUREE_PLAN;
 
 /** Une émotion qui s'efface en quelques mois. */
 export function ressentir(e: Partie, libelle: string, valeur: number) {

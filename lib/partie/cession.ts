@@ -122,8 +122,10 @@ export function vendre(e: Partie, b: Bien, prix: number, forcee = false) {
   bouger(e, "vente", d.net, b.id);
   dire(e, {
     objet: "cles",
-    titre: forcee ? `Vente forcée, ${b.nom}` : `Vendu, ${b.nom}`,
-    detail: `${formatEuros(d.prix)}, il en reste ${formatEuros(d.net)}`,
+    titre: `${b.nom} : ${forcee ? "vente forcée" : "c'est vendu"}`,
+    detail: `${formatEuros(d.prix)}, ${
+      d.net >= 0 ? `il en reste ${formatEuros(d.net)}` : `il manque ${formatEuros(-d.net)} pour solder le prêt`
+    }`,
     bienId: b.id,
     poids: 3,
   });

@@ -136,6 +136,15 @@ export function mondeAu(graine: number, mois: number): Monde {
   return suite[mois];
 }
 
+/**
+ * Taux du livret A, en % : la moitié de l'inflation, la moitié du taux auquel les
+ * banques se prêtent au jour le jour, ici deux points sous celui des prêts. Un
+ * plancher à 0,5 %. En décembre 2026 : 1,7 %.
+ */
+export function tauxLivret(monde: Pick<Monde, "irl" | "taux">): number {
+  return Math.max(0.5, Math.round((monde.irl + monde.taux - 1.9) * 5) / 10);
+}
+
 /** Taux moyen selon la durée, en années. */
 export function tauxPour(monde: Monde, annees: number): number {
   const ecart = annees <= 10 ? -0.4 : annees <= 15 ? -0.25 : annees <= 20 ? 0 : 0.1;

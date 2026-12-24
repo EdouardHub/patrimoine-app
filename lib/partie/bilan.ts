@@ -84,6 +84,23 @@ export interface Bilan {
   projet: { cle: CleProjet; titre: string; atteint: boolean; part: number; mois: number | null };
 }
 
+/** Les moments à montrer d'une longue vie : un de chaque sorte d'abord, le reste réparti sur les années. */
+export function marquants(moments: Fait[], combien: number): Fait[] {
+  if (moments.length <= combien) return moments;
+  const gardes = new Set<Fait>([moments[0], moments[moments.length - 1]]);
+  const sortes = new Set([...gardes].map((f) => f.objet));
+  for (const f of moments) {
+    if (gardes.size >= combien) break;
+    if (sortes.has(f.objet)) continue;
+    sortes.add(f.objet);
+    gardes.add(f);
+  }
+  const autres = moments.filter((f) => !gardes.has(f));
+  const reste = combien - gardes.size;
+  for (let i = 0; i < reste; i++) gardes.add(autres[Math.floor(((i + 0.5) * autres.length) / reste)]);
+  return moments.filter((f) => gardes.has(f));
+}
+
 /** Un nom pour la vie qu'on a menée. Toujours « une vie », jamais une note. */
 function nommer(e: Partie, c: Compte): [string, string] {
   const ans = Math.max(1, e.mois / 12);

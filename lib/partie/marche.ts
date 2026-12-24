@@ -57,7 +57,7 @@ export const DEFAUTS: Record<CleDefaut, Defaut> = {
   },
   bruit: {
     libelle: "Bar au rez-de-chaussée",
-    constat: "Un bar au rez-de-chaussée, terrasse sous les fenêtres.",
+    constat: "La terrasse est sous les fenêtres, et ferme à deux heures.",
     cout: null,
   },
   merule: {

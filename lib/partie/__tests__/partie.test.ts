@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { sansAcheter } from "../bilan";
-import { patrimoine, type Partie } from "../etat";
+import { marquants, sansAcheter } from "../bilan";
+import { patrimoine, type Fait, type Partie } from "../etat";
 import { choisirUsage, donnerConge, empecheUsage, finDeBail, racheterPart, visiter } from "../gestes";
 import { chanceLouer, bornesLoyer } from "../location";
+import { enPierres } from "../mesures";
 import { louable, type Traits } from "../logement";
 import { annoncesAu } from "../marche";
 import { avancer, repondre } from "../mois";
+import { mondeAu, tauxLivret } from "../monde";
 import { creerBien } from "../etat";
+import { nomCourt } from "../dire";
 import { commencer, PERSONNAGES } from "../personnages";
 import { repondreATout, vivre } from "./robot";
 
@@ -43,6 +46,50 @@ describe("un mois", () => {
   });
 });
 
+describe("une étiquette", () => {
+  it("n'abrège la voie que si le nom est long", () => {
+    expect(nomCourt("Rue de Bellac")).toBe("Rue de Bellac");
+    expect(nomCourt("Avenue de Naugeat")).toBe("Av. de Naugeat");
+    expect(nomCourt("95 rue Aristide-Briand")).toBe("95 r. Aristide-Briand");
+    expect(nomCourt("Rue de la Ruelle-Haute")).toBe("R. de la Ruelle-Haute");
+  });
+});
+
+describe("le mur", () => {
+  it("compte les pierres payées et celles de la banque", () => {
+    expect(enPierres(232_000, 104_000)).toEqual({ unite: 5000, payees: 25, dues: 21 });
+    expect(enPierres(90_000, 120_000)).toMatchObject({ payees: 0 });
+    expect(enPierres(0, 0)).toBeNull();
+    for (const v of [900, 14_000, 555_000, 6_000_000]) {
+      const p = enPierres(v, 0)!;
+      expect(p.payees).toBeGreaterThan(0);
+      expect(p.payees).toBeLessThanOrEqual(54);
+    }
+  });
+});
+
+describe("l'épargne", () => {
+  it("rapporte une fois l'an, au taux de chaque mois, sauf de quoi passer le mois", () => {
+    const depart = commencer("helene", { graine: 4 });
+    let avant = depart;
+    const verses: number[] = [];
+    vivre(depart, 13, { maison: "attendre" }, (e, a) => {
+      avant = a;
+      const v = e.flux.filter((f) => f.genre === "epargne").reduce((s, f) => s + f.montant, 0);
+      if (v) verses.push(e.mois);
+      if (e.mois === 12) {
+        const attendu = avant.releves.reduce(
+          (s, r) => s + (Math.max(0, r.compte - 1500) * tauxLivret(mondeAu(4, r.mois))) / 1200,
+          0
+        );
+        expect(v).toBe(Math.round(attendu));
+        expect(v).toBeGreaterThan(0);
+      }
+    });
+    expect(verses).toEqual([12]);
+  });
+});
+
 describe("des vies entières", () => {
   it("vont au bout, et chaque euro du compte a une raison", () => {
     for (const p of PERSONNAGES)
@@ -54,6 +101,10 @@ describe("des vies entières", () => {
           (e, avant) => {
             const flux = e.flux.reduce((s, f) => s + f.montant, 0);
             expect(Math.abs(e.compte - avant.compte - flux)).toBeLessThan(1);
+            for (const m of e.courrier) {
+              expect(m.choix.some((c) => !c.ferme)).toBe(true);
+              expect(m.choix.map((c) => c.effet).join()).not.toMatch(/\b0\s€ au lieu de 0\s€/);
+            }
           }
         );
         expect(fin.terminee).toBe(true);
@@ -75,6 +126,79 @@ describe("des vies entières", () => {
     const autre = sansAcheter(depart, e.decisions);
     expect(Math.round(autre.compte)).toBe(Math.round(e.compte));
     expect(autre.moi.conjoint?.prenom).toBe(e.moi.conjoint?.prenom);
+  });
+});
+
+describe("les tournants", () => {
+  const vie = Array.from({ length: 40 }, (_, i) => ({
+    mois: i * 9, objet: ([4, 30].includes(i) ? "enfant" : i === 17 ? "bureau" : "cles") as Fait["objet"], titre: `n° ${i}`, poids: 3 as const,
+  }));
+  it("en gardent un de chaque sorte, le premier et le dernier, dans l'ordre", () => {
+    const l = marquants(vie, 12);
+    expect(l).toHaveLength(12);
+    expect(l[0]).toBe(vie[0]);
+    expect(l.at(-1)).toBe(vie[39]);
+    expect(l).toContain(vie[4]);
+    expect(l).toContain(vie[17]);
+    expect(l.map((f) => f.mois)).toEqual(l.map((f) => f.mois).toSorted((x, y) => x - y));
+    // Réparties : aucune décennie n'est vide.
+    for (let d = 0; d < 3; d++) expect(l.some((f) => f.mois >= d * 120 && f.mois < (d + 1) * 120)).toBe(true);
+  });
+  it("restent entiers quand la vie est courte", () => {
+    expect(marquants(vie.slice(0, 12), 12)).toHaveLength(12);
+  });
+});
+
+describe("dans le rouge", () => {
+  /** Un loyer que personne ne pourrait payer. */
+  const intenable = () => {
+    const e = commencer("ines", { graine: 6 });
+    if (e.toit.mode === "locataire") e.toit.loyer = 2600;
+    return e;
+  };
+
+  it("un plan dure cinq ans, puis on repart de zéro : la banque ne rappelle pas sans fin", () => {
+    const appels: number[] = [];
+    const plans: number[] = [];
+    const fin = vivre(intenable(), 200, { convocation: "plan" }, (e) => {
+      if (e.courrier.some((m) => m.cle === "convocation")) appels.push(e.mois);
+      if (e.vecus.surendettement === e.mois - 1) plans.push(e.mois);
+    });
+    expect(appels.length).toBeLessThan(8);
+    appels.slice(1).forEach((m, i) => expect(m - appels[i]).toBeGreaterThanOrEqual(3));
+    expect(plans.length).toBeLessThanOrEqual(2);
+    expect(fin.vecus.effacement).toBeDefined();
+    expect(fin.compte).toBeGreaterThanOrEqual(0);
+  });
+
+  it("le dossier fait vendre ce qui est loué, pas son toit", () => {
+    const [e, loue] = avecUnBien();
+    const chez = creerBien(e, {
+      traits: T2, adresse: "9 rue de l'Alma", ville: "Rennes", codePostal: "35000", prix: 140_000, frais: 11_000,
+    }).id;
+    e.fiches[chez].usage = "habite";
+    e.toit = { mode: "chez-soi", bienId: chez };
+    e.compte = -9000;
+    e.courrier = [{
+      id: "x", mois: 0, cle: "convocation", objet: "banque", titre: "", texte: "",
+      choix: [{ cle: "plan", libelle: "" }],
+    }];
+    const apres = repondre(e, "x", "plan");
+    expect(apres.biens.map((b) => b.id)).toContain(chez);
+    expect(apres.biens.map((b) => b.id)).not.toContain(loue);
+    expect(apres.compte).toBeGreaterThanOrEqual(0);
+    expect(apres.moi.train).toBe("serre");
+  });
+});
+
+describe("déclarer", () => {
+  it("ignore un logement vide que personne ne propose", () => {
+    const [e, id] = avecUnBien();
+    e.biens = e.biens.filter((b) => b.id === id);
+    const vide = vivre(e, 13, { usage: "vide", maison: "attendre" });
+    expect(vide.impots).toHaveLength(0);
+    const propose = vivre(choisirUsage(e, id, "nu"), 13, { candidats: "c0" });
+    expect(propose.impots[0].foncier).not.toBeNull();
   });
 });
 

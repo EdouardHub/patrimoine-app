@@ -11,6 +11,8 @@ export interface EtatAuth {
 }
 
 const EMAIL_VALIDE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** Seule page hors de l'application où la connexion ramène. */
+const DEPUIS_LE_JEU = "/jeu/depuis-ma-situation";
 
 export async function seConnecter(
   _precedent: EtatAuth,
@@ -40,7 +42,7 @@ export async function seConnecter(
   }
 
   revalidatePath("/", "layout");
-  redirect(suivant.startsWith("/app") ? suivant : "/app");
+  redirect(suivant.startsWith("/app") || suivant === DEPUIS_LE_JEU ? suivant : "/app");
 }
 
 export async function sInscrire(

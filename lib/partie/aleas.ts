@@ -946,7 +946,7 @@ export const ALEAS = {
         },
         ajouterMois(jourDe(e), 1)
       );
-      dire(e, { objet: "banque", titre: `Prêt renégocié, ${b.nom}`, detail: `${String(m.donnees!.taux).replace(".", ",")} %`, bienId: b.id, poids: 1 });
+      dire(e, { objet: "banque", titre: `${b.nom} : prêt renégocié`, detail: `${String(m.donnees!.taux).replace(".", ",")} %`, bienId: b.id, poids: 1 });
     },
   },
 

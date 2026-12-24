@@ -1,8 +1,10 @@
 import { mensualiteTheorique } from "@/lib/suivi";
 import { formatEuros } from "@/lib/format";
 import { aCharge, budget, coutToit, coutVie } from "./budget";
+import { enMoisDe } from "./dire";
 import {
   ageDe,
+  enPlan,
   jourDe,
   mensualites,
   mondeDe,
@@ -168,7 +170,7 @@ function epargnePoste(mois: number): Poste {
     mot:
       mois <= 0
         ? "Rien de côté"
-        : `${mois.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} mois de dépenses de côté`,
+        : `${enMoisDe(mois)} mois de dépenses de côté`,
     conseil: mois < 6 ? "Viser six mois de dépenses" : null,
   };
 }
@@ -380,9 +382,7 @@ export function etudier(
     motifs.push(`Le prêt finirait à ${age + d.annees} ans, elle s'arrête à ${b.ageFin}`);
   }
   if (e.decouverts.some((m) => e.mois - m < 3)) motifs.push("Un découvert ces trois derniers mois");
-  if (e.vecus.surendettement != null && e.mois - e.vecus.surendettement < 60) {
-    motifs.push("Un plan de surendettement est en cours");
-  }
+  if (enPlan(e)) motifs.push("Un plan de surendettement est en cours");
   if (d.usage === "louer" && !louable(d.dpeApres, jourDe(e))) {
     motifs.push(`Classé ${d.dpeApres} : interdit à la location sans travaux`);
   }
