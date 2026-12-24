@@ -86,6 +86,12 @@ export default function PageConfidentialite() {
           navigateur&nbsp;: ses saisies ne sont pas transmises ni conservées sur
           nos serveurs.
         </li>
+        <li>
+          <strong>Jeu «&nbsp;Pierre à pierre&nbsp;»&nbsp;:</strong>{" "}
+          la partie, et ce que vous saisissez pour partir de votre situation,
+          restent dans votre navigateur. Si vous êtes connecté, le jeu lit vos
+          biens pour vous les proposer&nbsp;; il n&apos;y écrit rien.
+        </li>
       </ul>
 
       <h2>3. Finalités</h2>
