@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { bienVierge } from "@/lib/bien";
 import { aVenir } from "../avenir";
 import { etatBien } from "../dire";
-import { partirDe, traitsReels, villeDuBien, type DossierReel, type Reponses } from "../depuis";
+import { encoreLa, partirDe, traitsReels, villeDuBien, type DossierReel, type Reponses } from "../depuis";
 import { echeanceDuMois, jourDe, restantDu, valeurBien } from "../etat";
 import { batimentJeu, lotirJeu, PLACES, planPour, surLaCarte } from "../plateau";
 import { commencer } from "../personnages";
@@ -58,6 +58,12 @@ const DOSSIER: DossierReel = {
 
 describe("partir de sa situation", () => {
   const e = partirDe(REPONSES, DOSSIER, 9);
+
+  it("laisse de côté un bien vendu, dont la fiche reste au dossier", () => {
+    expect(encoreLa(T2)).toBe(true);
+    expect(encoreLa({ ...T2, vendu_le: null } as typeof T2)).toBe(true);
+    expect(encoreLa({ ...T2, vendu_le: "2026-06-30" } as typeof T2)).toBe(false);
+  });
 
   it("reprend la valeur, le loyer et le prêt du dossier", () => {
     const b = e.biens[0];

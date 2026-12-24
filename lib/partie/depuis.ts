@@ -28,6 +28,9 @@ import { partieVierge, toitDe } from "./personnages";
   rien ne revient jamais dans le dossier.
 */
 
+/** Un bien vendu garde sa fiche dans « Mes biens » ; il n'est plus à emmener. */
+export const encoreLa = (b: Bien) => !("vendu_le" in b && b.vendu_le);
+
 /** Ce que le jeu retient d'un dossier : ni nom de locataire, ni adresse complète. */
 export interface DossierReel {
   biens: Bien[];

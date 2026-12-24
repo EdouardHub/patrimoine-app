@@ -5,7 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { Depuis } from "@/components/partie/depuis";
 import { EnteteJeu, PiedJeu } from "@/components/partie/murs";
 import { lireDossier } from "@/lib/donnees";
-import type { DossierReel } from "@/lib/partie/depuis";
+import { encoreLa, type DossierReel } from "@/lib/partie/depuis";
 import { imageFigurine } from "@/lib/partie/plateau";
 import { createClient } from "@/lib/supabase/server";
 
@@ -24,7 +24,7 @@ async function lire(): Promise<{ connecte: boolean; dossier: DossierReel | null 
     return {
       connecte: true,
       dossier: {
-        biens: biens.map((b) => ({ ...b, user_id: "", bail_locataire: null })),
+        biens: biens.filter(encoreLa).map((b) => ({ ...b, user_id: "", bail_locataire: null })),
         valeurs: suivi.valeurs.map(({ bien_id, date, montant }) => ({ bien_id, date, montant })),
         profil: profil && {
           regime_foncier: profil.regime_foncier,
