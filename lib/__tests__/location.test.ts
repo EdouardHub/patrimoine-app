@@ -286,6 +286,8 @@ describe("contrôles", () => {
     expect(c({ location_meublee: true }, { duree_mois: 9, etudiant: true })).toBe("");
     expect(c({ assurance_gli_annuelle: 200 }, {}, "caution")).toMatch(/loyers impayés/);
     expect(c({ assurance_gli_annuelle: 200 }, { etudiant: true }, "caution")).toBe("");
+    expect(c({}, { bailleur_qualite: "morale" }, "caution")).toMatch(/société/);
+    expect(c({}, { bailleur_qualite: "sci_familiale" }, "caution")).toBe("");
   });
 
   it("nomme les champs requis encore vides, selon le cas", () => {

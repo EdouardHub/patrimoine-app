@@ -19,7 +19,8 @@ import type { TypeLocation } from "@/lib/location/pieces";
   niveau de performance) et la clause résolutoire du décret n° 2026-596, en
   vigueur depuis le 1er octobre 2026. Caution : modèle de service-public.gouv.fr
   (R42281), article 22-1 de la loi du 6 juillet 1989, article 2297 du code civil.
-  État des lieux : décret n° 2016-382.
+  État des lieux : décret n° 2016-382. Textes comparés sur Légifrance
+  le 24 décembre 2026.
 */
 
 export interface Acte {
@@ -235,7 +236,11 @@ export function BailHabitation({
           performance suivants{" "}
           {metropole
             ? "en France métropolitaine : classe F au 1er janvier 2025, classe E au 1er janvier 2028, classe D au 1er janvier 2034."
-            : "en Guadeloupe, en Martinique, en Guyane, à La Réunion et à Mayotte : classe F au 1er janvier 2028, classe E au 1er janvier 2031."}
+            : "en Guadeloupe, en Martinique, en Guyane, à La Réunion et à Mayotte : classe F au 1er janvier 2028, classe E au 1er janvier 2031."}{" "}
+          La consommation d&apos;énergie finale et le niveau de performance du logement
+          sont déterminés selon la méthode du diagnostic de performance énergétique
+          mentionné à l&apos;article L. 126-26 du code de la construction et de
+          l&apos;habitation.
         </p>
         <h4>B. Destination des locaux</h4>
         <p>{d.usage === "mixte" ? "Usage mixte professionnel et d'habitation." : "Usage d'habitation."}</p>
@@ -376,7 +381,7 @@ export function BailHabitation({
         <Mentions
           lignes={[
             [
-              "Montant estimé des dépenses annuelles d'énergie pour un usage standard de l'ensemble des usages énumérés dans le diagnostic de performance énergétique",
+              "Montant estimé des dépenses annuelles d'énergie pour un usage standard de l'ensemble des usages énumérés dans le diagnostic de performance énergétique (chauffage, refroidissement, eau chaude sanitaire, éclairage et auxiliaires)",
               d.energie,
             ],
             ["Année de référence des prix de l'énergie", d.energie_annee],
