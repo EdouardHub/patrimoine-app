@@ -18,10 +18,10 @@ export default async function AppLayout({
   }
 
   return (
-    <div className="flex min-h-dvh">
+    <div className="flex min-h-dvh flex-col lg:flex-row">
       <Sidebar email={user.email ?? ""} />
-      <main className="min-w-0 flex-1 px-4 pt-20 pb-24 sm:px-6 md:px-10 md:pt-10 md:pb-16">
-        {children}
+      <main className="registre min-w-0 flex-1 overflow-x-clip px-4 pt-6 pb-32 max-lg:mt-4 sm:px-8 lg:px-10 lg:pt-8 lg:pb-16 print:p-0">
+        <div className="mx-auto max-w-[76rem]">{children}</div>
       </main>
       <Suspense fallback={null}>
         <Toaster />

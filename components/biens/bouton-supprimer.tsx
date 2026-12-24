@@ -1,58 +1,53 @@
 "use client";
 
-import * as React from "react";
-import { useState } from "react";
-import { Trash2, Loader2 } from "lucide-react";
-import { useFormStatus } from "react-dom";
+import { Trash2 } from "lucide-react";
+import {
+  GlassDialog,
+  GlassDialogClose,
+  GlassDialogContent,
+  GlassDialogDescription,
+  GlassDialogFooter,
+  GlassDialogTitle,
+  GlassDialogTrigger,
+} from "@/components/liquid-glass/glass-dialog";
 import { supprimerBien } from "@/app/app/biens/actions";
+import { useGeste } from "@/components/suivi/soumission";
 
-function BoutonConfirmation() {
-  const { pending } = useFormStatus();
+/** Suppression en deux temps : le suivi part avec la fiche, la question le dit. */
+export function BoutonSupprimer({ bienId, nom }: { bienId: string; nom: string }) {
+  const { lancer, enCours, erreur } = useGeste();
   return (
-    <button
-      type="submit"
-      disabled={pending}
-      className="inline-flex h-10 items-center gap-2 rounded-lg bg-destructive px-4 text-sm font-semibold text-white transition-colors hover:bg-red-600 disabled:opacity-60"
-    >
-      {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-      Supprimer définitivement
-    </button>
-  );
-}
-
-/** Suppression en deux temps : un clic arme la confirmation, jamais de suppression directe. */
-export function BoutonSupprimer({ bienId }: { bienId: string }) {
-  const [confirmation, setConfirmation] = useState(false);
-
-  if (!confirmation) {
-    return (
-      <button
-        type="button"
-        onClick={() => setConfirmation(true)}
-        className="inline-flex h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm text-muted-foreground transition-colors hover:border-destructive/40 hover:text-red-400"
-      >
-        <Trash2 className="h-4 w-4" />
-        Supprimer
-      </button>
-    );
-  }
-
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="text-sm text-muted-foreground">
-        Supprimer ce bien et son historique ?
-      </span>
-      <form action={supprimerBien}>
-        <input type="hidden" name="id" value={bienId} />
-        <BoutonConfirmation />
-      </form>
-      <button
-        type="button"
-        onClick={() => setConfirmation(false)}
-        className="h-10 rounded-lg border border-border px-4 text-sm text-muted-foreground transition-colors hover:text-foreground"
-      >
-        Annuler
-      </button>
+    <div className="flex flex-wrap items-center gap-3">
+      {erreur && (
+        <p role="alert" className="font-semibold text-destructive">
+          {erreur}
+        </p>
+      )}
+      <GlassDialog alert>
+        <GlassDialogTrigger asChild disabled={enCours}>
+          <button type="button" className="bouton-2">
+            <Trash2 aria-hidden="true" />
+            Supprimer
+          </button>
+        </GlassDialogTrigger>
+        <GlassDialogContent tint={0.86} className="text-encre">
+          <GlassDialogTitle>Supprimer « {nom} » ?</GlassDialogTitle>
+          <GlassDialogDescription>
+            Sa fiche, ses loyers, ses dépenses et ses estimations seront effacés.
+            C&apos;est définitif.
+          </GlassDialogDescription>
+          <GlassDialogFooter>
+            <GlassDialogClose>Annuler</GlassDialogClose>
+            <GlassDialogClose
+              variant="solid"
+              className="!bg-[#b32d0c]"
+              onClick={() => lancer(() => supprimerBien(bienId))}
+            >
+              Supprimer
+            </GlassDialogClose>
+          </GlassDialogFooter>
+        </GlassDialogContent>
+      </GlassDialog>
     </div>
   );
 }

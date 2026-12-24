@@ -12,8 +12,7 @@ import { urlAbsolue } from "@/lib/site";
   Volontairement absents :
   - /app et tout l'espace connecté /app/* : contenu privé derrière authentification
     (également interdit dans app/robots.ts) ;
-  - /connexion et /inscription : aucune valeur d'indexation ;
-  - /premium : page d'offre en phase fake-door, pas une page de contenu.
+  - /connexion et /inscription : aucune valeur d'indexation.
 
   Les URLs doivent être absolues : Next ne leur applique pas metadataBase, le
   sitemap est généré hors du rendu des pages. D'où urlAbsolue() (lib/site.ts).
