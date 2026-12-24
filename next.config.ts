@@ -14,7 +14,12 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/app/biens/:id/declaration",
-        destination: "/app/fiscal/declaration",
+        destination: "/app/fiscal",
+        permanent: false,
+      },
+      {
+        source: "/app/fiscal/declaration",
+        destination: "/app/fiscal",
         permanent: false,
       },
       { source: "/premium", destination: "/", permanent: false },

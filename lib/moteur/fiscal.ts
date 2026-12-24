@@ -1,6 +1,9 @@
 import type {
   Bien,
   ChoixRegime,
+  Complement,
+  LigneComplement,
+  Loyer,
   Profil,
   Suivi,
   TypeLocationMeublee,
@@ -24,6 +27,11 @@ import type { Millesime } from "./millesimes";
   payées, échéancier du prêt). Un poste sans rien d'enregistré est repris de la
   fiche du bien, et la ligne le dit.
 
+  Copropriété en location nue : tous les appels de fonds payés se déduisent ligne
+  229, et la part qui n'aurait pas dû l'être (charges du locataire, dépenses non
+  déductibles) se reprend ligne 230 l'année suivante, quand le syndic a rendu ses
+  comptes. En meublé : provisions en recettes, appels de fonds en charges.
+
   Laissés de côté, des deux côtés de la comparaison : CSG déductible (6,8 %),
   déficits et amortissements en réserve des années passées, régime LMP, sociétés.
 */
@@ -40,25 +48,37 @@ export interface ChargeFiscale {
     | "assurance"
     | "travaux"
     | "travaux_energie"
+    | "non_recuperees"
+    | "eviction"
     | "taxe_fonciere"
     | "copropriete"
-    | "fonctionnement";
+    | "regularisation"
+    | "fonctionnement"
+    | "cfe";
   /** Ligne de la 2044 ; sans objet en meublé. */
   ligne: string;
   libelle: string;
+  /** Négatif pour la seule ligne 230, qui réduit les charges. */
   montant: number;
 }
 
 export interface LigneFiscale {
   bienId: string;
   nom: string;
+  /** Hors charges. */
   loyers: number;
   /** Provisions encaissées : comptées dans les recettes d'un meublé, neutres ailleurs. */
   provisions: number;
+  /** Subventions et indemnités d'assurance reçues, location nue (ligne 213). */
+  autresRecettes: number;
+  /** Total des recettes : loyers et autres recettes en nu, loyers et provisions en meublé. */
+  recettes: number;
   charges: ChargeFiscale[];
   totalCharges: number;
-  /** Intérêts et assurance emprunteur. */
+  /** Intérêts, assurance emprunteur et frais d'emprunt. */
   interets: number;
+  /** Dont assurance emprunteur. */
+  assurancePret: number;
   /** Meublé : dotation de l'année. Nu : bailleur privé uniquement. */
   amortissement: number;
   amortissementEstime: boolean;
@@ -69,6 +89,17 @@ export interface LigneFiscale {
   travauxOrdinaires: number;
   /** La fiche porte une taxe foncière, l'année n'en compte aucune : charges incomplètes. */
   taxeManquante: boolean;
+  /** Même chose pour la copropriété. */
+  coproManquante: boolean;
+  /** Appels de fonds en entier (enregistrés), et non part non récupérable (fiche). */
+  coproBrute: boolean;
+  /** Location nue : taxes foncières dont la part d'ordures ménagères n'est pas renseignée. */
+  orduresInconnues: { depenseId: string; montant: number }[];
+  /**
+   * Ligne 230, attendue quand des provisions ont été déduites l'année d'avant.
+   * null : sans objet. `estimee` : à défaut de saisie, les provisions du locataire.
+   */
+  regularisation: { montant: number; estimee: boolean } | null;
   /** Dépenses énergétiques sortant un logement de E, F ou G. */
   energieEligible: number;
   /** Le bien relève d'un dispositif incompatible avec le micro-foncier. */
@@ -122,6 +153,15 @@ export function amortissementEstime(b: Bien, annee: number): number {
   );
 }
 
+/** Postes que la fiche du bien peut remplacer, faute de dépense enregistrée. */
+const DE_LA_FICHE = new Set<ChargeFiscale["cle"]>([
+  "gestion",
+  "assurance",
+  "travaux",
+  "taxe_fonciere",
+  "copropriete",
+]);
+
 /* ── D'un bien à sa ligne fiscale ─────────────────────────────────────────── */
 
 /** Mois de l'année couverts par la détention et le bail en cours, d'après la fiche. */
@@ -134,15 +174,32 @@ function moisLoues(b: Bien, annee: number): number {
   return moisDeLAnnee(annee).filter((m) => m >= moisDe(debut)).length;
 }
 
+/** Un loyer se déclare l'année où il est encaissé ; sans date d'encaissement, l'année de son mois. */
+const aLEncaissement = (loyers: Loyer[]): Loyer[] =>
+  loyers.map((l) => (l.recu_le ? { ...l, mois: l.recu_le } : l));
+
 export function ligneFiscale(
   bien: Bien,
-  suivi: Pick<Suivi, "loyers" | "depenses">,
+  suiviSaisi: Pick<Suivi, "loyers" | "depenses">,
   annee: number,
   jour: string,
-  m: Millesime
+  m: Millesime,
+  contexte: {
+    complements?: Complement[];
+    /** L'année d'avant était déjà au réel : ses provisions de copropriété ont été déduites. */
+    reelAvant?: boolean;
+  } = {}
 ): LigneFiscale {
   const meuble = familleFiscale(bien) === "meuble";
+  const suivi = { ...suiviSaisi, loyers: aLEncaissement(suiviSaisi.loyers) };
   const bilan = bilanAnnee(bien, suivi, annee, jour);
+  /** Location nue seulement : ces lignes sont celles de la 2044. */
+  const complement = (ligne: LigneComplement): number | null =>
+    meuble
+      ? null
+      : (contexte.complements?.find(
+          (c) => c.bien_id === bien.id && c.annee === annee && c.ligne === ligne
+        )?.montant ?? null);
   const repris: LigneFiscale["repris"] = [];
 
   let loyers = bilan.loyers;
@@ -160,6 +217,38 @@ export function ligneFiscale(
   const poste = (enregistre: number, fiche: number | null) =>
     reel ? enregistre : (fiche ?? 0);
   const d = bilan.depenses;
+  const autresRecettes = arrondi(complement("213") ?? 0);
+
+  // Les ordures ménagères se récupèrent sur le locataire : hors des revenus
+  // fonciers. En meublé, elles restent en charge et leur refacturation en recette.
+  const taxes = meuble
+    ? []
+    : suivi.depenses.filter(
+        (x) =>
+          x.bien_id === bien.id &&
+          x.nature === "taxe_fonciere" &&
+          anneeDe(x.date) === annee
+      );
+  const ordures = taxes.reduce((s, x) => s + (x.ordures_menageres ?? 0), 0);
+
+  // Ligne 230 : saisie d'après le décompte du syndic, sinon les provisions du
+  // locataire, qui en sont l'essentiel.
+  let regularisation: LigneFiscale["regularisation"] = null;
+  if (!meuble && contexte.reelAvant) {
+    const avant = bilanAnnee(bien, suivi, annee - 1, `${annee - 1}-12-31`);
+    const saisie = complement("230");
+    if (saisie != null || avant.depenses.copropriete > 0) {
+      regularisation = {
+        montant: arrondi(
+          saisie ?? Math.min(avant.provisions, avant.depenses.copropriete)
+        ),
+        estimee: saisie == null,
+      };
+    }
+  }
+
+  const passoire =
+    bien.classe_dpe === "E" || bien.classe_dpe === "F" || bien.classe_dpe === "G";
   // Dépense ponctuelle : seul un paiement daté compte, jamais la fiche.
   const energie = d.travaux_energie;
   const charges: ChargeFiscale[] = [
@@ -191,22 +280,46 @@ export function ligneFiscale(
       montant: poste(d.travaux, bien.travaux_annuels),
     },
     {
+      // 224 bis ouvre le plafond relevé du déficit : réservée aux sorties de E, F ou G.
       cle: "travaux_energie" as const,
-      ligne: "224",
+      ligne: !meuble && passoire ? "224 bis" : "224",
       libelle: "Travaux énergétiques",
       montant: energie,
+    },
+    {
+      cle: "non_recuperees" as const,
+      ligne: "225",
+      libelle: "Charges non récupérées au départ du locataire",
+      montant: complement("225") ?? 0,
+    },
+    {
+      cle: "eviction" as const,
+      ligne: "226",
+      libelle: "Indemnités d'éviction",
+      montant: complement("226") ?? 0,
     },
     {
       cle: "taxe_fonciere" as const,
       ligne: "227",
       libelle: "Taxe foncière",
-      montant: poste(d.taxe_fonciere, bien.taxe_fonciere),
+      montant: poste(d.taxe_fonciere - ordures, bien.taxe_fonciere),
     },
     {
       cle: "copropriete" as const,
       ligne: "229",
-      libelle: "Copropriété, part non récupérable",
-      montant: poste(d.copropriete, bien.charges_copro_annuelles),
+      libelle: "Copropriété",
+      // La fiche porte la part non récupérable : en meublé, on y ajoute celle du
+      // locataire, puisque ses provisions sont en recettes.
+      montant: poste(
+        d.copropriete,
+        (bien.charges_copro_annuelles ?? 0) + (meuble ? provisions : 0)
+      ),
+    },
+    {
+      cle: "regularisation" as const,
+      ligne: "230",
+      libelle: `Régularisation des provisions ${annee - 1}`,
+      montant: -(regularisation?.montant ?? 0),
     },
     {
       // Charge d'exploitation d'un meublé ; rien de tel en revenus fonciers.
@@ -215,42 +328,55 @@ export function ligneFiscale(
       libelle: "Ménage, linge, équipement",
       montant: meuble ? d.fonctionnement : 0,
     },
+    {
+      cle: "cfe" as const,
+      ligne: "",
+      libelle: "CFE",
+      montant: meuble ? d.cfe : 0,
+    },
   ]
     .map((c) => ({ ...c, montant: arrondi(c.montant) }))
-    .filter((c) => c.montant > 0);
-  if (!reel && charges.some((c) => c.cle !== "forfait")) repris.push("charges");
+    .filter((c) => c.montant !== 0);
+  if (!reel && charges.some((c) => DE_LA_FICHE.has(c.cle))) repris.push("charges");
 
   const credit = creditAnnee(bien, annee, jour);
-  let interets: number;
-  if (credit) {
-    interets = arrondi(credit.interets + credit.assurance);
-  } else {
-    interets = arrondi(
-      (bien.credit_interets_annuels ?? 0) + (bien.credit_assurance_annuelle ?? 0)
-    );
-    if (interets > 0) repris.push("intérêts");
-  }
+  const assurancePret = arrondi(
+    credit ? credit.assurance : (bien.credit_assurance_annuelle ?? 0)
+  );
+  let interets =
+    arrondi(credit ? credit.interets : (bien.credit_interets_annuels ?? 0)) +
+    assurancePret;
+  if (!credit && interets > 0) repris.push("intérêts");
+  interets += arrondi(complement("250") ?? 0);
 
   const totalCharges = charges.reduce((s, c) => s + c.montant, 0);
-  const passoire =
-    bien.classe_dpe === "E" || bien.classe_dpe === "F" || bien.classe_dpe === "G";
+  const recettes = loyers + (meuble ? provisions : autresRecettes);
+  const sans = (cle: ChargeFiscale["cle"]) => !charges.some((c) => c.cle === cle);
   return {
     bienId: bien.id,
     nom: bien.nom ?? "Sans nom",
     loyers,
     provisions,
+    autresRecettes,
+    recettes,
     charges,
     totalCharges,
     interets,
+    assurancePret,
     amortissement: meuble
       ? arrondi(bien.amortissement_annuel ?? amortissementEstime(bien, annee))
       : arrondi(amortissementBailleurPrive(bien)),
     amortissementEstime: meuble && bien.amortissement_annuel == null,
-    resultat: loyers - totalCharges - interets,
+    resultat: recettes - totalCharges - interets,
     sousType: meuble ? (bien.type_location_meublee ?? "longue_duree") : null,
-    taxeManquante:
-      (bien.taxe_fonciere ?? 0) > 0 &&
-      !charges.some((c) => c.cle === "taxe_fonciere"),
+    taxeManquante: (bien.taxe_fonciere ?? 0) > 0 && sans("taxe_fonciere"),
+    coproManquante:
+      (bien.charges_copro_annuelles ?? 0) > 0 && sans("copropriete"),
+    coproBrute: reel || meuble,
+    orduresInconnues: taxes
+      .filter((x) => x.ordures_menageres == null)
+      .map((x) => ({ depenseId: x.id, montant: x.montant })),
+    regularisation,
     travauxOrdinaires: arrondi(bien.travaux_annuels ?? 0),
     energieEligible: passoire ? arrondi(energie) : 0,
     reelImpose:
@@ -285,6 +411,8 @@ function cote(assiette: number, tmi: number | null, ps: number): Cote {
 export interface VueRegimes {
   lignes: LigneFiscale[];
   loyers: number;
+  /** Autres recettes en nu, provisions en meublé : comprises. */
+  recettes: number;
   charges: number;
   interets: number;
   amortissement: number;
@@ -311,8 +439,6 @@ export interface VueFoncier extends VueRegimes {
 }
 
 export interface VueMeuble extends VueRegimes {
-  /** Provisions comprises. */
-  recettes: number;
   amortissementUtilise: number;
   amortissementReporte: number;
   deficitReportable: number;
@@ -334,11 +460,12 @@ export function foncierDuFoyer(
 ): VueFoncier {
   const { tmi } = profil;
   const loyers = total(lignes, (l) => l.loyers);
+  const recettes = total(lignes, (l) => l.recettes);
   const charges = total(lignes, (l) => l.totalCharges);
   const interets = total(lignes, (l) => l.interets);
-  const brutFoyer = Math.max(loyers, profil.revenus_fonciers_foyer ?? 0);
+  const brutFoyer = Math.max(recettes, profil.revenus_fonciers_foyer ?? 0);
 
-  const micro = cote(loyers * (1 - m.microFoncier.abattement), tmi, m.psFoncier);
+  const micro = cote(recettes * (1 - m.microFoncier.abattement), tmi, m.psFoncier);
   const microFerme =
     brutFoyer > m.microFoncier.plafond
       ? `Plus de ${euros(m.microFoncier.plafond)} de loyers nus dans le foyer`
@@ -346,7 +473,7 @@ export function foncierDuFoyer(
         ? "Un bien est sous convention (Loc'Avantages ou bailleur privé)"
         : null;
 
-  const avant = arrondi(loyers - charges - interets);
+  const avant = arrondi(recettes - charges - interets);
   // Bailleur privé : l'amortissement efface un bénéfice, on ne lui fait pas
   // creuser un déficit (aucune doctrine publiée ne le confirme).
   const amortissement = Math.min(
@@ -364,7 +491,7 @@ export function foncierDuFoyer(
       m.deficitEnergie,
       m.deficitGlobal + total(lignes, (l) => l.energieEligible)
     );
-    const horsInterets = Math.min(charges, -resultat);
+    const horsInterets = Math.max(0, Math.min(charges, -resultat));
     const imputable = arrondi(Math.min(horsInterets, plafond));
     const ir = tmi == null ? null : arrondi(-imputable * tmi);
     deficit = {
@@ -379,6 +506,7 @@ export function foncierDuFoyer(
   return {
     lignes,
     loyers,
+    recettes,
     charges,
     interets,
     amortissement: arrondi(amortissement),
@@ -413,7 +541,7 @@ export function meubleDuFoyer(
   passe?: [RecettesBic, RecettesBic]
 ): VueMeuble {
   const { tmi } = profil;
-  const recettesDe = (l: LigneFiscale) => l.loyers + l.provisions;
+  const recettesDe = (l: LigneFiscale) => l.recettes;
   const nonClasse = lignes.filter((l) => l.sousType === "tourisme_non_classe");
   const autres = lignes.filter((l) => l.sousType !== "tourisme_non_classe");
   const categories = [
@@ -446,13 +574,12 @@ export function meubleDuFoyer(
   const charges = total(lignes, (l) => l.totalCharges);
   const interets = total(lignes, (l) => l.interets);
   const amortissement = total(lignes, (l) => l.amortissement);
-  // Provisions et charges récupérables s'annulent au réel.
-  const avant = arrondi(loyers - charges - interets);
+  const recettes = total(lignes, recettesDe);
+  const avant = arrondi(recettes - charges - interets);
   // Art. 39 C : l'amortissement ramène le résultat à zéro au plus.
   const utilise = arrondi(Math.min(amortissement, Math.max(0, avant)));
   const resultat = arrondi(avant - utilise);
   const reel = cote(Math.max(0, resultat), tmi, m.psBic);
-  const recettes = total(lignes, recettesDe);
 
   return {
     lignes,
@@ -505,13 +632,17 @@ export const PROFIL_VIDE: Omit<Profil, "user_id"> = {
 export function fiscalAnnee(entree: {
   biens: Bien[];
   suivi: Pick<Suivi, "loyers" | "depenses">;
+  complements?: Complement[];
   profil: Profil | null;
   annee: number;
   jour: string;
   m: Millesime;
 }): FiscalAnnee {
-  const { biens, suivi, annee, jour, m } = entree;
+  const { biens, suivi, complements, annee, jour, m } = entree;
   const profil = entree.profil ?? PROFIL_VIDE;
+  const depuisNu = profil.regime_foncier_depuis;
+  const reelAvant =
+    profil.regime_foncier === "reel" && (depuisNu == null || depuisNu < annee);
   const exclus: FiscalAnnee["exclus"] = [];
   const nus: LigneFiscale[] = [];
   const meubles: LigneFiscale[] = [];
@@ -527,19 +658,23 @@ export function fiscalAnnee(entree: {
       exclus.push({ nom, motif: "loué avec services (BIC)" });
       continue;
     }
-    const ligne = ligneFiscale(bien, suivi, annee, jour, m);
-    if (ligne.loyers + ligne.totalCharges + ligne.interets === 0) continue;
+    const ligne = ligneFiscale(bien, suivi, annee, jour, m, {
+      complements,
+      reelAvant,
+    });
+    if (!ligne.recettes && !ligne.charges.length && !ligne.interets) continue;
     // Un bien vacant toute l'année et sans charge n'a rien à déclarer ; vacant
     // avec des charges, il compte tant qu'il reste proposé à la location.
     (meuble ? meubles : nus).push(ligne);
   }
   const foncier = nus.length ? foncierDuFoyer(nus, profil, m) : null;
+  const encaisse = { ...suivi, loyers: aLEncaissement(suivi.loyers) };
   const passe = (a: number): RecettesBic => {
     const r: RecettesBic = { autres: 0, nonClasse: 0 };
     for (const bien of biens) {
       if (bien.mode_detention === "societe") continue;
       if (familleFiscale(bien) !== "meuble") continue;
-      const b = bilanAnnee(bien, suivi, a, `${a}-12-31`);
+      const b = bilanAnnee(bien, encaisse, a, `${a}-12-31`);
       r[
         bien.type_location_meublee === "tourisme_non_classe"
           ? "nonClasse"

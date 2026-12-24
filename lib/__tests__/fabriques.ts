@@ -35,6 +35,9 @@ export const depense = (o: Partial<Depense> = {}): Depense => ({
   nature: "taxe_fonciere",
   montant: 150,
   libelle: null,
+  chantier: null,
+  fournisseur: null,
+  ordures_menageres: null,
   ...o,
 });
 

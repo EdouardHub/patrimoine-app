@@ -4,6 +4,7 @@ import { avecSejours } from "@/lib/calendrier";
 import { aujourdhui } from "@/lib/dates";
 import type {
   Bien,
+  Complement,
   Depense,
   Evenement,
   Loyer,
@@ -38,18 +39,28 @@ async function tout<T>(table: string, ordre: string): Promise<T[]> {
 export interface Dossier {
   biens: Bien[];
   suivi: Suivi;
+  complements: Complement[];
   profil: Profil | null;
 }
 
 /** Tout le dossier de l'utilisateur (la RLS borne à ses lignes), lu une fois par requête. */
 export const lireDossier = cache(async (): Promise<Dossier> => {
   const supabase = await createClient();
-  const [biens, valeurs, loyers, depenses, evenements, profil] = await Promise.all([
+  const [
+    biens,
+    valeurs,
+    loyers,
+    depenses,
+    evenements,
+    complements,
+    profil,
+  ] = await Promise.all([
     tout<Bien>("biens", "created_at"),
     tout<Valeur>("valeurs", "date"),
     tout<Loyer>("loyers", "mois"),
     tout<Depense>("depenses", "date"),
     tout<Evenement>("evenements", "debut"),
+    tout<Complement>("complements_fiscaux", "annee"),
     supabase
       .from("profils")
       .select(
@@ -68,6 +79,7 @@ export const lireDossier = cache(async (): Promise<Dossier> => {
       depenses,
       evenements,
     },
+    complements,
     profil: profil.data as Profil | null,
   };
 });

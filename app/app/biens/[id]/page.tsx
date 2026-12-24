@@ -327,6 +327,7 @@ export default async function PageBien({ params, searchParams }: Params) {
         >
           <JournalDepenses
             depenses={depensesAnnee}
+            connues={suivi.depenses}
             biens={[{ id: bien.id, nom }]}
             jour={jour}
           />
@@ -334,7 +335,7 @@ export default async function PageBien({ params, searchParams }: Params) {
 
         <Volet
           titre="Par année"
-          pied="Trésorerie avant impôt. Rendement : loyers moins dépenses, sur le coût d'acquisition, pour une année pointée en entier."
+          pied="Encaissé : loyers et provisions. Trésorerie avant impôt. Rendement : encaissé moins dépenses, sur le coût d'acquisition, pour une année pointée en entier."
         >
           <Defilant libelle={`${nom}, par année`}>
             <table className="tableau min-w-[48rem]">
@@ -343,7 +344,7 @@ export default async function PageBien({ params, searchParams }: Params) {
                   <th scope="col">Au</th>
                   <th scope="col" className="n">Valeur</th>
                   <th scope="col" className="n">Restant dû</th>
-                  <th scope="col" className="n">Loyers</th>
+                  <th scope="col" className="n">Encaissé</th>
                   <th scope="col" className="n">Dépenses</th>
                   <th scope="col" className="n">Intérêts et assurance</th>
                   <th scope="col" className="n">Capital remboursé</th>
@@ -362,7 +363,7 @@ export default async function PageBien({ params, searchParams }: Params) {
                       </th>
                       <td className="n">{euros(situation.valeur?.montant)}</td>
                       <td className="n">{euros(situation.dette)}</td>
-                      <td className="n">{euros(t?.loyers)}</td>
+                      <td className="n">{euros(t?.encaisse)}</td>
                       <td className="n">{euros(t?.depenses)}</td>
                       <td className="n">
                         {euros(b.credit && b.credit.interets + b.credit.assurance)}

@@ -1,5 +1,6 @@
 import type {
   Bien,
+  Depense,
   Loyer,
   NatureDepense,
   OrigineValeur,
@@ -16,8 +17,9 @@ import { estCourteDuree } from "./moteur/famille";
   passé en argument. Une donnée absente donne null, jamais une estimation muette.
 
   Conventions : montants à la part de l'utilisateur ; loyers hors charges, les
-  provisions du locataire ne font que transiter ; une dépense de copropriété est
-  la part non récupérable.
+  provisions du locataire comptées à part ; une dépense de copropriété est
+  l'appel de fonds payé, en entier. La fiche, elle, porte la part non récupérable
+  d'une année ordinaire.
 */
 
 const arrondi = (v: number) => Math.round(v * 100) / 100;
@@ -25,12 +27,13 @@ const somme = (l: number[]) => arrondi(l.reduce((s, v) => s + v, 0));
 
 export const LIBELLE_NATURE: Record<NatureDepense, string> = {
   taxe_fonciere: "Taxe foncière",
-  copropriete: "Copropriété, part non récupérable",
+  copropriete: "Copropriété, appels de fonds",
   assurance: "Assurance (PNO, impayés)",
   gestion: "Gestion et honoraires",
   travaux: "Travaux et entretien",
   travaux_energie: "Travaux énergétiques",
   fonctionnement: "Ménage, linge, équipement (meublé)",
+  cfe: "CFE (meublé)",
   autre: "Autre, non déductible",
 };
 
@@ -284,6 +287,40 @@ export function casesLoyers(
   });
 }
 
+/* ── Chantiers ────────────────────────────────────────────────────────────── */
+
+export interface GroupeDepenses {
+  /** Une dépense seule, ou un chantier et ses achats, du plus récent au plus ancien. */
+  chantier: string | null;
+  bienId: string;
+  depenses: Depense[];
+  total: number;
+  du: string;
+  au: string;
+}
+
+/** Les achats d'un même chantier réunis, le reste tel quel ; le plus récent d'abord. */
+export function parChantier(depenses: Depense[]): GroupeDepenses[] {
+  const groupes = new Map<string, Depense[]>();
+  for (const d of depenses) {
+    const cle = d.chantier ? `${d.bien_id}|${d.chantier}` : d.id;
+    groupes.set(cle, [...(groupes.get(cle) ?? []), d]);
+  }
+  return [...groupes.values()]
+    .map((l) => {
+      const tries = [...l].sort((a, b) => b.date.localeCompare(a.date));
+      return {
+        chantier: l[0].chantier,
+        bienId: l[0].bien_id,
+        depenses: tries,
+        total: somme(l.map((d) => d.montant)),
+        du: tries.at(-1)!.date,
+        au: tries[0].date,
+      };
+    })
+    .sort((a, b) => b.au.localeCompare(a.au));
+}
+
 /* ── Une année ────────────────────────────────────────────────────────────── */
 
 export interface BilanAnnee {
@@ -337,7 +374,8 @@ export function bilanAnnee(
 
 /** Trésorerie d'un ou plusieurs biens sur une année, à l'euro : la ligne s'additionne telle qu'affichée. */
 export interface Tresorerie {
-  loyers: number;
+  /** Loyers et provisions : les dépenses comprennent les charges du locataire. */
+  encaisse: number;
   depenses: number;
   /** Échéances payées, assurance comprise. null : un prêt est incomplet. */
   prets: number | null;
@@ -351,17 +389,17 @@ export function tresorerieDe(bilans: BilanAnnee[]): Tresorerie | null {
   if (!suivis.length) return null;
   const euros = (f: (b: BilanAnnee) => number) =>
     Math.round(suivis.reduce((s, b) => s + f(b), 0));
-  const loyers = euros((b) => b.loyers);
+  const encaisse = euros((b) => b.loyers + b.provisions);
   const depenses = euros((b) => b.totalDepenses);
   const prets = suivis.some((b) => !b.credit)
     ? null
     : euros((b) => b.credit!.interets + b.credit!.assurance) +
       euros((b) => b.credit!.capital);
   return {
-    loyers,
+    encaisse,
     depenses,
     prets,
-    solde: prets == null ? null : loyers - depenses - prets,
+    solde: prets == null ? null : encaisse - depenses - prets,
   };
 }
 
@@ -434,9 +472,9 @@ export function situationParc(
   };
 }
 
-/** Loyers nets de dépenses rapportés au coût d'acquisition, sur une année pleine. */
+/** Encaissements nets de dépenses rapportés au coût d'acquisition, sur une année pleine. */
 export function rendementNet(bien: Bien, b: BilanAnnee): number | null {
   const cout = coutAcquisition(bien);
   if (!cout || b.moisPointes < 12) return null;
-  return ((b.loyers - b.totalDepenses) / cout) * 100;
+  return ((b.loyers + b.provisions - b.totalDepenses) / cout) * 100;
 }

@@ -57,7 +57,8 @@ const SEJOURS = moisDeSejours(STUDIO, SUIVI_EXEMPLE.evenements, MOIS_EXEMPLE);
 const LIMITES = [
   "Pas de connexion à votre banque : les loyers se pointent, en un geste pour tout le parc.",
   "Pas d'estimation automatique : la valeur est celle que vous retenez, avec sa date et son origine.",
-  "Pas de télédéclaration, ni de liasse pour le meublé au réel : le relevé donne les montants et les cases.",
+  "Pas d'envoi aux impôts, réservé aux partenaires agréés par l'administration : la déclaration se recopie, ligne par ligne.",
+  "Pas de liasse signée pour le meublé au réel : les montants du compte de résultat, à vérifier avec un comptable.",
   "Pas d'import des réservations Airbnb ou Booking pour l'instant : les séjours se saisissent.",
   "Ni LMP, ni société à l'IS, ni SCPI pour l'instant.",
 ];
@@ -78,8 +79,8 @@ export default function Accueil() {
               style={{ "--i": 2 } as React.CSSProperties}
             >
               Valeur, capital restant dû, loyers, dépenses, occupation : bien
-              par bien, de l&apos;appartement à la place de parking. Le relevé
-              pour la déclaration en découle.
+              par bien, de l&apos;appartement à la place de parking. La
+              déclaration se remplit au fil de l&apos;année.
             </p>
             <div
               className="entre mt-8 flex flex-wrap items-center gap-3"

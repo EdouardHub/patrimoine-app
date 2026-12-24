@@ -1,4 +1,4 @@
-import type { Bien, Evenement, Suivi } from "./types";
+import type { Bien, Depense, Evenement, Suivi } from "./types";
 import { bienVierge } from "./bien";
 import { avecSejours } from "./calendrier";
 import { moisDeLAnnee } from "./dates";
@@ -103,13 +103,15 @@ const SAISI: Suivi = {
     })),
   ],
   depenses: [
-    { id: "d1", bien_id: "t2", date: "2026-10-15", nature: "taxe_fonciere", montant: 1_012, libelle: null },
-    { id: "d2", bien_id: "t2", date: "2026-03-31", nature: "copropriete", montant: 742, libelle: null },
-    { id: "d3", bien_id: "t2", date: "2026-01-08", nature: "assurance", montant: 138, libelle: null },
-    { id: "d4", bien_id: "t2", date: "2026-05-22", nature: "travaux", montant: 1_460, libelle: "Chauffe-eau" },
-    { id: "d5", bien_id: "studio", date: "2026-10-15", nature: "taxe_fonciere", montant: 604, libelle: null },
-    { id: "d6", bien_id: "studio", date: "2026-03-31", nature: "copropriete", montant: 388, libelle: null },
-    { id: "d7", bien_id: "box", date: "2026-10-15", nature: "taxe_fonciere", montant: 118, libelle: null },
+    depense("t2", "2026-10-15", "taxe_fonciere", 1_012, { ordures_menageres: 142 }),
+    ...["2026-01-05", "2026-04-05", "2026-07-05", "2026-10-05"].map((d) =>
+      depense("t2", d, "copropriete", 365)
+    ),
+    depense("t2", "2026-01-08", "assurance", 138),
+    depense("t2", "2026-05-22", "travaux", 1_460, { libelle: "Chauffe-eau" }),
+    depense("studio", "2026-10-15", "taxe_fonciere", 604),
+    depense("studio", "2026-03-31", "copropriete", 388),
+    depense("box", "2026-10-15", "taxe_fonciere", 118, { ordures_menageres: 0 }),
   ],
   evenements: [
     sejour("2026-10-30", "2026-11-03", "Mme Arnaud", null),
@@ -127,6 +129,27 @@ const SAISI: Suivi = {
     }),
   ],
 };
+
+function depense(
+  bien_id: string,
+  date: string,
+  nature: Depense["nature"],
+  montant: number,
+  d: Partial<Depense> = {}
+): Depense {
+  return {
+    id: `${bien_id}-${nature}-${date}`,
+    bien_id,
+    date,
+    nature,
+    montant,
+    libelle: null,
+    chantier: null,
+    fournisseur: null,
+    ordures_menageres: null,
+    ...d,
+  };
+}
 
 function evenement(
   type: Evenement["type"],

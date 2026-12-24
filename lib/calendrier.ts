@@ -360,7 +360,10 @@ export function entreesDe(
       date: d.date,
       fin: null,
       titre: d.libelle ?? LIBELLE_NATURE[d.nature],
-      detail: d.libelle && LIBELLE_NATURE[d.nature],
+      detail:
+        [d.libelle && LIBELLE_NATURE[d.nature], d.fournisseur]
+          .filter(Boolean)
+          .join(", ") || null,
       montant: d.montant,
       fait: null,
       href: `/app/depenses?annee=${d.date.slice(0, 4)}&bien=${bien.id}`,

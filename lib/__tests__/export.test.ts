@@ -15,16 +15,16 @@ describe("journal de l'année en CSV", () => {
             loyer("2026-03-01", { loyer: 690, charges: 60, recu: 750, recu_le: "2026-03-04" }),
             loyer("2025-12-01"),
           ],
-          depenses: [depense({ date: "2026-02-10", montant: 84.5, libelle: "Serrure" })],
+          depenses: [depense({ date: "2026-02-10", nature: "travaux", montant: 84.5, libelle: "Serrure", chantier: "Porte", fournisseur: "Pujol" })],
         }),
         2026,
         JOUR
       )
     );
     expect(l).toEqual([
-      "10/02/2026;T2;Taxe foncière;Serrure;-84,50",
-      "04/03/2026;T2;Loyer hors charges;Loyer de 03/2026;690,00",
-      "04/03/2026;T2;Provisions pour charges;Loyer de 03/2026;60,00",
+      "10/02/2026;T2;Travaux et entretien;Serrure;Porte;Pujol;-84,50",
+      "04/03/2026;T2;Loyer hors charges;Loyer de 03/2026;;;690,00",
+      "04/03/2026;T2;Provisions pour charges;Loyer de 03/2026;;;60,00",
     ]);
   });
 
@@ -57,6 +57,6 @@ describe("journal de l'année en CSV", () => {
     });
     const l = lire(journalCsv([b], suivi(), 2026, "2026-02-20"));
     expect(l).toHaveLength(4);
-    expect(l[0]).toBe("05/01/2026;Test;Intérêts d'emprunt;Échéance calculée;-30,00");
+    expect(l[0]).toBe("05/01/2026;Test;Intérêts d'emprunt;Échéance calculée;;;-30,00");
   });
 });

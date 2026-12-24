@@ -194,7 +194,7 @@ describe("bilan d'une année", () => {
     expect(r.totalDepenses).toBe(200.5);
     expect(r.depenses.copropriete).toBe(40.5);
     // À l'euro : 145 − 201 − 0, tel que la ligne s'affiche.
-    expect(tresorerieDe([r])).toEqual({ loyers: 145, depenses: 201, prets: 0, solde: -56 });
+    expect(tresorerieDe([r])).toEqual({ encaisse: 145, depenses: 201, prets: 0, solde: -56 });
   });
 
   it("n'affiche pas de solde quand rien n'est suivi ou que le prêt est incomplet", () => {
