@@ -203,7 +203,7 @@ function Fichiers({ pieces }: { pieces: Piece[] }) {
                 )
                   lancer(() => supprimerPiece(p.id));
               }}
-              className="flex size-11 flex-none items-center justify-center rounded-[3px] text-muted-foreground hover:bg-muted hover:text-foreground"
+              className="flex size-11 flex-none items-center justify-center rounded-coin text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <Trash2 aria-hidden="true" className="size-4" />
             </button>
@@ -266,7 +266,7 @@ function Depot({
       onSubmit={envoyer}
       noValidate
       aria-label="Ajouter un document"
-      className={cn("rounded-[3px] border border-border bg-muted px-4 py-3.5", className)}
+      className={cn("rounded-coin border border-border bg-muted px-4 py-3.5", className)}
     >
       <input type="hidden" name="bien_id" value={bienId} />
       <input type="hidden" name="nature" value={nature} />
@@ -293,7 +293,7 @@ function Depot({
             accept={Object.keys(TYPES).join(",")}
             aria-describedby={`depot-${nature}`}
             aria-invalid={probleme ? true : undefined}
-            className="mt-1 block w-full text-[0.9375rem] font-normal file:mr-3 file:h-12 file:cursor-pointer file:rounded-[3px] file:border-[1.5px] file:border-solid file:border-input file:bg-white file:px-3 file:font-semibold"
+            className="mt-1 block w-full text-[0.9375rem] font-normal file:mr-3 file:h-12 file:cursor-pointer file:rounded-coin file:border-[1.5px] file:border-solid file:border-input file:bg-white file:px-3 file:font-semibold"
           />
           <span
             id={`depot-${nature}`}

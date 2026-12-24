@@ -11,6 +11,7 @@ import {
   maquetteDe,
   type MaquetteId,
 } from "@/components/etabli/maquettes";
+import type { Batiment } from "@/lib/quartier";
 import { Volet } from "@/components/suivi/tableau";
 import {
   Case,
@@ -38,6 +39,15 @@ import type {
   se complète quand on a le document sous la main. Un champ qui ne concerne pas
   le type choisi n'est pas affiché.
 */
+
+/** La miniature de chaque choix. */
+const BATIMENT: Record<MaquetteId, Batiment> = {
+  parking: "parking",
+  garage: "garage",
+  box: "box",
+  appartement: "immeuble",
+  meuble: "residence",
+};
 
 const GRILLE = "grid items-start gap-x-4 gap-y-4 sm:grid-cols-2 lg:grid-cols-4";
 
@@ -102,7 +112,7 @@ export function FormulaireBien({
                 return (
                   <label
                     key={id}
-                    className="flex min-h-16 cursor-pointer items-center gap-3 rounded-[3px] border-[1.5px] border-input bg-white px-3 py-2 leading-tight font-semibold transition-colors hover:border-encre has-checked:border-encre has-checked:bg-muted has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-ring"
+                    className="flex min-h-16 cursor-pointer items-center gap-2 rounded-coin border-[1.5px] border-input bg-white py-1.5 pr-3 pl-1.5 leading-tight max-sm:flex-col max-sm:pr-1.5 max-sm:text-center font-semibold transition-colors hover:border-encre has-checked:border-encre has-checked:bg-muted has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-ring"
                   >
                     <input
                       type="radio"
@@ -113,12 +123,12 @@ export function FormulaireBien({
                       className="sr-only"
                     />
                     <Image
-                      src={m.src}
-                      width={m.l}
-                      height={m.h}
+                      src={`/miniatures/${BATIMENT[id]}-plein.webp`}
+                      width={640}
+                      height={640}
                       sizes="96px"
                       alt=""
-                      className="size-12 flex-none object-contain"
+                      className="-my-1 size-16 flex-none"
                     />
                     {m.titre}
                   </label>

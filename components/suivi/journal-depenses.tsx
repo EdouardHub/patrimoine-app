@@ -134,7 +134,7 @@ export function JournalDepenses({
             <div className="flex justify-end border-t border-border px-3 py-1">
               <button
                 type="button"
-                className="flex h-11 items-center gap-2 rounded-[3px] px-2 font-semibold hover:bg-muted"
+                className="flex h-11 items-center gap-2 rounded-coin px-2 font-semibold hover:bg-muted"
                 onClick={() => setGroupage({ nom: "", ids: [] })}
               >
                 <Layers aria-hidden="true" className="size-4" />
@@ -198,7 +198,7 @@ const GRILLE_LIGNE =
 const DATE =
   "text-muted-foreground tabular-nums max-sm:order-last max-sm:col-span-3 max-sm:-mt-1.5 max-sm:pb-1 max-sm:text-[0.9375rem]";
 const BOUTON_ICONE =
-  "flex size-11 items-center justify-center rounded-[3px] text-muted-foreground hover:bg-muted";
+  "flex size-11 items-center justify-center rounded-coin text-muted-foreground hover:bg-muted";
 
 function Ligne({
   d,
@@ -306,7 +306,7 @@ function Chantier({
             />
           </span>
         </summary>
-        <div className="border-t border-border bg-[#f8faf8]">
+        <div className="border-t border-border bg-muted/50">
           <ul>
             {g.depenses.map((d) => (
               <Ligne key={d.id} d={d} nomBien={null} actions={actions} dansChantier />
@@ -315,14 +315,14 @@ function Chantier({
           <p className="flex flex-wrap gap-x-2 border-t border-border px-3 py-1">
             <button
               type="button"
-              className="h-11 rounded-[3px] px-2 font-semibold hover:bg-muted"
+              className="h-11 rounded-coin px-2 font-semibold hover:bg-muted"
               onClick={renommer}
             >
               Renommer ou compléter
             </button>
             <button
               type="button"
-              className="h-11 rounded-[3px] px-2 font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
+              className="h-11 rounded-coin px-2 font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
               disabled={actions.bloque}
               onClick={separer}
             >
@@ -431,7 +431,7 @@ function Regroupement({
               >
                 <input
                   type="checkbox"
-                  className="size-5 accent-[#0a6b53]"
+                  className="size-5 accent-secondary"
                   checked={choisis.has(d.id)}
                   disabled={autreBien}
                   onChange={(e) => {

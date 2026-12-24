@@ -1,8 +1,19 @@
 import { Suspense } from "react";
+import type { Viewport } from "next";
+import { Mona_Sans } from "next/font/google";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { Sidebar } from "@/components/app/sidebar";
 import { Toaster } from "@/components/ui/toaster";
+import "./maquette.css";
+
+const registre = Mona_Sans({
+  variable: "--font-registre",
+  subsets: ["latin", "latin-ext"],
+  axes: ["wdth"],
+});
+
+export const viewport: Viewport = { themeColor: "#064638" };
 
 /** Espace connecté. Le proxy redirige déjà, cette vérification est la ceinture de sécurité. */
 export default async function AppLayout({
@@ -18,10 +29,12 @@ export default async function AppLayout({
   }
 
   return (
-    <div className="flex min-h-dvh flex-col lg:flex-row">
+    <div
+      className={`${registre.variable} registre flex min-h-dvh flex-col lg:flex-row`}
+    >
       <Sidebar email={user.email ?? ""} />
-      <main className="registre min-w-0 flex-1 overflow-x-clip px-4 pt-6 pb-32 max-lg:mt-4 sm:px-8 lg:px-10 lg:pt-8 lg:pb-16 print:p-0">
-        <div className="mx-auto max-w-[76rem]">{children}</div>
+      <main className="min-w-0 flex-1 overflow-x-clip px-4 pt-5 pb-32 sm:px-8 lg:pt-6 lg:pb-14 print:p-0">
+        <div className="mx-auto max-w-[80rem]">{children}</div>
       </main>
       <Suspense fallback={null}>
         <Toaster />

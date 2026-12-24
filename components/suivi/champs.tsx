@@ -241,7 +241,7 @@ export function Case({
         value="oui"
         defaultChecked={defaut}
         onChange={onChange && ((e) => onChange(e.target.checked))}
-        className="size-5 flex-none accent-[#0a6b53]"
+        className="size-5 flex-none accent-secondary"
       />
       {libelle}
     </label>

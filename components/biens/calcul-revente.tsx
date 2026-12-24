@@ -104,7 +104,7 @@ export function CalculRevente({ depart }: { depart: DepartRevente }) {
             type="checkbox"
             checked={travaux}
             onChange={(e) => setTravaux(e.target.checked)}
-            className="size-5 flex-none accent-[#0a6b53]"
+            className="size-5 flex-none accent-secondary"
           />
           Travaux au forfait, {formatPourcent(FORFAIT_TRAVAUX * 100, 0)}
         </label>

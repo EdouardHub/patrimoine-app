@@ -120,7 +120,7 @@ function Lignes({
 }
 
 const ACTION =
-  "flex size-11 items-center justify-center rounded-[3px] text-muted-foreground hover:bg-muted hover:text-foreground";
+  "flex size-11 items-center justify-center rounded-coin text-muted-foreground hover:bg-muted hover:text-foreground";
 
 function LigneEntree({
   e,
@@ -161,7 +161,7 @@ function LigneEntree({
               const v = x.target.checked;
               cocher(v, () => prevoir(v));
             }}
-            className="size-5 accent-[#0a6b53]"
+            className="size-5 accent-secondary"
           />
         </label>
       )}

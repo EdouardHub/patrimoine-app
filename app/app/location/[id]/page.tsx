@@ -61,7 +61,7 @@ export default async function PageDossierLocation({ params }: Params) {
         titre={bien.nom ?? "Sans nom"}
         detail={
           <span className="flex items-center gap-3">
-            <Miniature bien={bien} className="h-12 w-12" />
+            <Miniature bien={bien} className="m-0 size-16" />
             <span>
               <span className="block first-letter:uppercase">{LIBELLE_LOCATION[type]}</span>
               {bilan(attendues) ?? "Dossier complet"}

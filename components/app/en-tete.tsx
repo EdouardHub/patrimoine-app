@@ -21,7 +21,7 @@ export function EnTete({
       {retour && <Retour {...retour} />}
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div className="min-w-0">
-          <h1 className="titre text-[1.6rem] leading-tight break-words">
+          <h1 className="titre text-[1.75rem] break-words sm:text-[2.125rem]">
             {titre}
           </h1>
           {detail && (

@@ -20,7 +20,7 @@ export function Copier({ montant, quoi }: { montant: number; quoi: string }) {
           .catch(() => setCopie(false))
       }
       onBlur={() => setCopie(false)}
-      className="no-print flex size-11 items-center justify-center rounded-[3px] text-muted-foreground hover:bg-muted hover:text-foreground"
+      className="no-print flex size-11 items-center justify-center rounded-coin text-muted-foreground hover:bg-muted hover:text-foreground"
     >
       <Icone aria-hidden="true" className="size-4" />
     </button>

@@ -146,7 +146,7 @@ export function Atelier({
           );
         })}
 
-        <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t border-border bg-[#f4f7f4] py-3 max-lg:bottom-[calc(6rem+env(safe-area-inset-bottom))] max-lg:rounded-[3px] max-lg:border max-lg:px-3">
+        <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t border-border bg-papier py-3 max-lg:bottom-[calc(6rem+env(safe-area-inset-bottom))] max-lg:rounded-coin max-lg:border max-lg:px-3">
           <button type="submit" className="bouton" disabled={enCours || report.enCours}>
             Enregistrer
           </button>

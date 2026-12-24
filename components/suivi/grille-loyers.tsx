@@ -42,13 +42,13 @@ const LIBELLE: Record<EtatMois, string> = {
 };
 
 const ALLURE: Record<EtatMois, string> = {
-  recu: "bg-[#dcebe2] text-[#0a5a3f] hover:bg-[#c8dfd2]",
-  partiel: "bg-[#fbe3d8] text-[#8f2407] hover:bg-[#f6d2c2]",
-  impaye: "bg-[#b32d0c] text-white hover:bg-[#8f2407]",
-  vacant: "bg-[#e6ebe7] text-[#48605a] hover:bg-[#d8e0da]",
+  recu: "bg-[#d5e4d5] text-[#064638] hover:bg-[#c2d8c5]",
+  partiel: "bg-[#f1d8c4] text-[#7a3015] hover:bg-[#e9c8ae]",
+  impaye: "bg-[#a63c1c] text-white hover:bg-[#873014]",
+  vacant: "bg-[#ebe4d5] text-[#4d6158] hover:bg-[#dfd6c2]",
   a_pointer: "border-[1.5px] border-dashed border-input bg-white hover:border-encre",
-  a_venir: "text-muted-foreground/70 hover:bg-muted",
-  vide: "text-muted-foreground/70 hover:bg-muted",
+  a_venir: "text-muted-foreground hover:bg-muted",
+  vide: "text-muted-foreground hover:bg-muted",
 };
 
 function Signe({ etat }: { etat: EtatMois }) {
@@ -148,7 +148,7 @@ export function GrilleLoyers({
                           setOuverte(active ? null : { bienId: l.bienId, mois: c.mois })
                         }
                         className={cn(
-                          "flex h-11 flex-col items-center justify-center rounded-[3px] leading-none transition-colors disabled:pointer-events-none",
+                          "flex h-11 flex-col items-center justify-center rounded-coin leading-none transition-colors disabled:pointer-events-none",
                           ALLURE[c.etat],
                           active && "outline-2 outline-offset-1 outline-encre"
                         )}
@@ -182,7 +182,7 @@ export function GrilleLoyers({
             <span
               aria-hidden="true"
               className={cn(
-                "pointer-events-none flex size-6 items-center justify-center rounded-[3px]",
+                "pointer-events-none flex size-6 items-center justify-center rounded-coin",
                 ALLURE[e]
               )}
             >
@@ -252,7 +252,7 @@ function Pointage({
         setInvalide(faux);
         if (!faux) enregistrer(v);
       }}
-      className="mt-3 rounded-[3px] border border-border bg-[#f8faf8] p-4"
+      className="mt-3 rounded-coin border border-border bg-muted/50 p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <p className="font-bold first-letter:uppercase">

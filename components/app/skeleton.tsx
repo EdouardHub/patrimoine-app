@@ -6,7 +6,7 @@ export function Skeleton({ className }: { className?: string }) {
     <div
       aria-hidden="true"
       className={cn(
-        "animate-pulse rounded-[3px] bg-foreground/6 motion-reduce:animate-none",
+        "animate-pulse rounded-coin bg-foreground/6 motion-reduce:animate-none",
         className
       )}
     />

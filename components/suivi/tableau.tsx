@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
-import { maquetteDe } from "@/components/etabli/maquettes";
+import { batimentDe } from "@/lib/quartier";
 import type { Bien } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -74,22 +74,25 @@ export function Defilant({
   );
 }
 
+/** Le bien en petit, lumière allumée s'il est loué. */
 export function Miniature({
   bien,
   className,
 }: {
-  bien: Pick<Bien, "type" | "location_meublee">;
+  bien: Pick<
+    Bien,
+    "type" | "location_meublee" | "type_location_meublee" | "actuellement_loue"
+  >;
   className?: string;
 }) {
-  const m = maquetteDe(bien);
   return (
     <Image
-      src={m.src}
-      width={m.l}
-      height={m.h}
+      src={`/miniatures/${batimentDe(bien)}-${bien.actuellement_loue ? "plein" : "vide"}.webp`}
+      width={640}
+      height={640}
       sizes="96px"
       alt=""
-      className={cn("h-10 w-10 flex-none object-contain", className)}
+      className={cn("-m-1.5 size-14 flex-none", className)}
     />
   );
 }
@@ -107,10 +110,7 @@ export function NomBien({
   const nom = bien.nom ?? "Sans nom";
   return (
     <span className="flex min-w-0 items-center gap-3">
-      <Miniature
-        bien={bien}
-        className={bien.actuellement_loue ? undefined : "grayscale"}
-      />
+      <Miniature bien={bien} />
       <span className="min-w-0">
         {lien ? (
           <Link
@@ -150,7 +150,7 @@ export function ChoixAnnee({
           href={href(a)}
           aria-current={a === courante ? "page" : undefined}
           className={cn(
-            "flex h-11 items-center rounded-[3px] px-3.5 font-semibold tabular-nums transition-colors",
+            "flex h-11 items-center rounded-coin px-3.5 font-semibold tabular-nums transition-colors",
             a === courante
               ? "bg-encre text-white"
               : "text-muted-foreground hover:bg-muted hover:text-foreground"

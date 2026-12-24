@@ -162,6 +162,20 @@ export function moisDeSejours(
   };
 }
 
+/** Nuits occupées d'un mois, d'après les seules dates. */
+export function nuitsDuMois(
+  occupations: Occupation[],
+  mois: string
+): { nuits: number; sur: number } {
+  const suivant = ajouterMois(mois, 1);
+  const nuits = occupations.reduce((s, o) => {
+    const de = o.debut && o.debut > mois ? o.debut : mois;
+    const a = o.fin && o.fin < suivant ? o.fin : suivant;
+    return s + Math.max(0, ecartJours(de, a));
+  }, 0);
+  return { nuits, sur: ecartJours(mois, suivant) };
+}
+
 /**
  * Départs des trente jours à venir sans ménage noté avant l'arrivée suivante.
  * Seulement pour un bien dont les ménages sont suivis ici : qui les fait
