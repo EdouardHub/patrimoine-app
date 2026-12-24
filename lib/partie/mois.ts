@@ -758,14 +758,15 @@ export function avancer(avant: Partie): Partie {
     ressentir(e, "Le projet accompli", 14);
     dire(e, { objet: "cles", titre: `${PROJETS[e.projet].titre} : c'est fait`, detail: PROJETS[e.projet].mot, poids: 3 });
   }
-  // Deux ans suffisent à la déclaration d'un bien vendu.
+  // Le détail de deux ans suffit aux déclarations ; les totaux restent dans les fiches.
   if (m === 2) {
-    const limite = `${Number(jourDe(e).slice(0, 4)) - 1}`;
+    const limite = `${Number(jourDe(e).slice(0, 4)) - 2}`;
+    e.suivi.loyers = e.suivi.loyers.filter((l) => l.mois >= limite || l.recu < l.loyer + l.charges);
+    e.suivi.depenses = e.suivi.depenses.filter((d) => d.date >= limite);
     const partis = new Set(e.anciens.filter((a) => a.venduLe < limite).map((a) => a.id));
     if (partis.size) {
-      for (const k of ["valeurs", "loyers", "depenses"] as const) {
-        (e.suivi[k] as { bien_id: string }[]) = (e.suivi[k] as { bien_id: string }[]).filter((x) => !partis.has(x.bien_id));
-      }
+      e.suivi.valeurs = e.suivi.valeurs.filter((v) => !partis.has(v.bien_id));
+      e.suivi.loyers = e.suivi.loyers.filter((l) => !partis.has(l.bien_id));
     }
   }
   if (e.mois >= e.fin) {

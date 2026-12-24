@@ -149,6 +149,8 @@ export interface Fiche {
   amorti: number;
   /** Part détenue, de 0 à 1. */
   part: number;
+  /** Ce qu'il a rapporté et coûté depuis le départ, par genre. */
+  cumul: Partial<Record<GenreFlux, number>>;
 }
 
 /* ── Un achat en cours ────────────────────────────────────────────────────── */
@@ -372,6 +374,7 @@ export function copier(e: Partie): Partie {
           traits: { ...f.traits, copro: f.traits.copro && { ...f.traits.copro } },
           locataire: f.locataire && { ...f.locataire },
           marques: { ...f.marques },
+          cumul: { ...f.cumul },
           defauts: [...f.defauts],
         },
       ])
@@ -414,6 +417,8 @@ export function bouger(e: Partie, genre: GenreFlux, montant: number, bienId?: st
   if (!montant) return;
   e.compte += montant;
   e.flux.push({ genre, montant, bienId });
+  const f = bienId ? e.fiches[bienId] : undefined;
+  if (f) f.cumul[genre] = (f.cumul[genre] ?? 0) + montant;
 }
 
 /** Une émotion qui s'efface en quelques mois. */
@@ -618,6 +623,7 @@ export function creerBien(
     marques: {},
     amorti: 0,
     part: 1,
+    cumul: {},
   };
   return b;
 }
