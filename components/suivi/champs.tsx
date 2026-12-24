@@ -60,11 +60,14 @@ export function Montant({
   defaut,
   suffixe = "€",
   requis,
+  focus,
   ...p
 }: Base & {
   defaut?: number | null;
   suffixe?: string;
   requis?: boolean;
+  /** Prend la main à l'affichage : réservé à une saisie qui en suit une autre. */
+  focus?: boolean;
 }) {
   const id = useId();
   return (
@@ -76,6 +79,7 @@ export function Montant({
           defaultValue={enSaisie(defaut)}
           inputMode="decimal"
           autoComplete="off"
+          autoFocus={focus}
           required={requis}
           className={cn(
             "champ-input tabular-nums",

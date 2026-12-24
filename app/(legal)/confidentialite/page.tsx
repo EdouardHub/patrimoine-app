@@ -59,7 +59,7 @@ export default function PageConfidentialite() {
         </li>
         <li>
           <strong>Noms de locataires, d&apos;occupants et d&apos;intervenants&nbsp;:</strong>{" "}
-          champs facultatifs du bail et du calendrier. Ce sont les données de
+          champs facultatifs du bail, du calendrier et des dépenses. Ce sont les données de
           tiers&nbsp;: une initiale ou une référence suffit. Elles ne servent
           qu&apos;à l&apos;affichage dans votre compte.
         </li>
@@ -83,8 +83,8 @@ export default function PageConfidentialite() {
       <p>
         Vos données servent uniquement à vous fournir le service&nbsp;: suivi de
         vos biens, de leurs loyers et de leurs dépenses, rappels
-        d&apos;échéances, calcul de l&apos;impôt sur vos loyers et relevé pour
-        la déclaration. Elles ne sont ni vendues, ni louées, ni
+        d&apos;échéances, calcul de l&apos;impôt sur vos loyers et
+        préparation de votre déclaration. Elles ne sont ni vendues, ni louées, ni
         utilisées à des fins de prospection.
       </p>
 

@@ -4,6 +4,7 @@ import { familleFiscale } from "./famille";
 import {
   foncierDuFoyer,
   PROFIL_VIDE,
+  type ChargeFiscale,
   type FiscalAnnee,
   type LigneFiscale,
   type Regime,
@@ -65,15 +66,34 @@ export interface AvisFoyer {
   meuble: AvisRegime | null;
 }
 
-/** La même année sans travaux exceptionnels : ce que vaudra le réel les années d'après. */
+/** Ce qui ne revient pas chaque année. */
+const PONCTUELS = new Set<ChargeFiscale["cle"]>([
+  "travaux",
+  "travaux_energie",
+  "non_recuperees",
+  "eviction",
+  "regularisation",
+]);
+
+/**
+ * La même année sans rien d'exceptionnel : ce que vaudra le réel ensuite. La
+ * copropriété y compte pour sa part non récupérable, une fois déduite la
+ * régularisation qui suit chaque année de provisions.
+ */
 function anneeOrdinaire(l: LigneFiscale): LigneFiscale {
-  const charges = l.charges.filter(
-    (c) => c.cle !== "travaux" && c.cle !== "travaux_energie"
-  );
+  const charges = l.charges
+    .filter((c) => !PONCTUELS.has(c.cle))
+    .map((c) =>
+      c.cle === "copropriete" && l.coproBrute
+        ? { ...c, montant: Math.max(0, c.montant - l.provisions) }
+        : c
+    );
   const totalCharges =
     charges.reduce((s, c) => s + c.montant, 0) + l.travauxOrdinaires;
   return {
     ...l,
+    autresRecettes: 0,
+    recettes: l.loyers,
     charges,
     totalCharges,
     energieEligible: 0,

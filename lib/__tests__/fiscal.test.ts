@@ -28,21 +28,28 @@ const ligne = (o: Partial<LigneFiscale>): LigneFiscale => {
     nom: "x",
     loyers: 0,
     provisions: 0,
+    autresRecettes: 0,
     charges: [],
     totalCharges: 0,
     interets: 0,
+    assurancePret: 0,
     amortissement: 0,
     amortissementEstime: false,
     resultat: 0,
     sousType: null,
     travauxOrdinaires: 0,
     taxeManquante: false,
+    coproManquante: false,
+    coproBrute: false,
+    orduresInconnues: [],
+    regularisation: null,
     energieEligible: 0,
     reelImpose: false,
     repris: [],
     ...o,
   };
-  return { ...l, resultat: l.loyers - l.totalCharges - l.interets };
+  const recettes = l.loyers + (l.sousType ? l.provisions : l.autresRecettes);
+  return { ...l, recettes, resultat: recettes - l.totalCharges - l.interets };
 };
 
 describe("valeurs du millésime 2026", () => {
@@ -97,6 +104,93 @@ describe("d'un bien à sa ligne", () => {
       M
     );
     expect(l.totalCharges).toBe(20);
+  });
+});
+
+describe("lignes de la 2044", () => {
+  const nu = bien({ loyer_mensuel: 690, charges_recuperables_mensuelles: 60 });
+  const copro = (annee: number, montant: number) =>
+    depense({ id: `c${annee}`, date: `${annee}-04-01`, nature: "copropriete", montant });
+  const loyers = [2025, 2026].flatMap((a) =>
+    Array.from({ length: 12 }, (_, i) =>
+      loyer(`${a}-${String(i + 1).padStart(2, "0")}-01`, { loyer: 690, charges: 60, recu: 750 })
+    )
+  );
+  const charge = (l: LigneFiscale, code: string) =>
+    l.charges.find((c) => c.ligne === code)?.montant;
+
+  it("retire les ordures ménagères de la taxe foncière, et signale qu'elles manquent", () => {
+    const l = (o: number | null) =>
+      ligneFiscale(
+        nu,
+        suivi({ depenses: [depense({ montant: 1_012, ordures_menageres: o })] }),
+        2026,
+        JOUR,
+        M
+      );
+    expect(charge(l(142), "227")).toBe(870);
+    expect(l(142).orduresInconnues).toEqual([]);
+    expect(l(0).orduresInconnues).toEqual([]);
+    expect(charge(l(null), "227")).toBe(1_012);
+    expect(l(null).orduresInconnues).toEqual([{ depenseId: "d", montant: 1_012 }]);
+  });
+
+  it("229 : tous les appels de fonds ; 230 : seulement si l'année d'avant était au réel", () => {
+    const s = suivi({ loyers, depenses: [copro(2025, 1_400), copro(2026, 1_460)] });
+    const premiere = ligneFiscale(nu, s, 2026, JOUR, M);
+    expect(charge(premiere, "229")).toBe(1_460);
+    expect(premiere.regularisation).toBeNull();
+
+    const suite = ligneFiscale(nu, s, 2026, JOUR, M, { reelAvant: true });
+    expect(suite.regularisation).toEqual({ montant: 720, estimee: true });
+    expect(suite.totalCharges).toBe(20 + 1_460 - 720);
+
+    const saisie = ligneFiscale(nu, s, 2026, JOUR, M, {
+      reelAvant: true,
+      complements: [{ bien_id: "b1", annee: 2026, ligne: "230", montant: 400 }],
+    });
+    expect(saisie.regularisation).toEqual({ montant: 400, estimee: false });
+    expect(saisie.resultat).toBe(8_280 - 20 - 1_460 + 400);
+  });
+
+  it("224 bis pour un logement E, F ou G, 224 sinon", () => {
+    const l = (classe_dpe: "F" | "C") =>
+      ligneFiscale(
+        { ...nu, type: "appartement", classe_dpe },
+        suivi({ depenses: [depense({ nature: "travaux_energie", montant: 6_000 })] }),
+        2026,
+        JOUR,
+        M
+      );
+    expect(charge(l("F"), "224 bis")).toBe(6_000);
+    expect(l("F").energieEligible).toBe(6_000);
+    expect(charge(l("C"), "224")).toBe(6_000);
+    expect(l("C").energieEligible).toBe(0);
+  });
+
+  it("subvention en recette, indemnité d'éviction et frais d'emprunt en charge", () => {
+    const l = ligneFiscale(nu, suivi({ loyers }), 2026, JOUR, M, {
+      complements: [
+        { bien_id: "b1", annee: 2026, ligne: "213", montant: 500 },
+        { bien_id: "b1", annee: 2026, ligne: "226", montant: 300 },
+        { bien_id: "b1", annee: 2026, ligne: "250", montant: 900 },
+        { bien_id: "b1", annee: 2025, ligne: "213", montant: 9_999 },
+        { bien_id: "autre", annee: 2026, ligne: "213", montant: 9_999 },
+      ],
+    });
+    expect(l).toMatchObject({ autresRecettes: 500, recettes: 8_780, interets: 900 });
+    expect(l.resultat).toBe(8_780 - 320 - 900);
+  });
+
+  it("un loyer se déclare l'année où il est encaissé", () => {
+    const s = suivi({
+      loyers: [
+        loyer("2025-12-01", { recu_le: "2026-01-04" }),
+        loyer("2026-01-01"),
+        loyer("2026-12-01", { recu_le: "2027-01-03" }),
+      ],
+    });
+    expect(ligneFiscale(nu, s, 2026, JOUR, M).loyers).toBe(200);
   });
 });
 
@@ -209,7 +303,7 @@ describe("revenus fonciers du foyer", () => {
     expect(l.amortissement).toBe(8_000);
     expect(foncierDuFoyer([l], PROFIL, M).resultat).toBe(3_980);
     expect(
-      foncierDuFoyer([{ ...l, loyers: 5_000 }], PROFIL, M).resultat
+      foncierDuFoyer([{ ...l, loyers: 5_000, recettes: 5_000 }], PROFIL, M).resultat
     ).toBe(0);
   });
 
@@ -279,6 +373,34 @@ describe("location meublée", () => {
     expect(f.amortissementReporte).toBe(1_190);
     expect(f.reel.total).toBe(0);
     expect(f.deficitReportable).toBe(0);
+  });
+
+  it("réel : provisions en recettes, appels de fonds en charges, CFE déductible", () => {
+    const b = bien({
+      type: "appartement",
+      location_meublee: true,
+      amortissement_annuel: 0,
+      charges_copro_annuelles: 560,
+    });
+    const loyers = [loyer("2026-01-01", { loyer: 560, charges: 45, recu: 605 })];
+    const l = ligneFiscale(
+      b,
+      suivi({
+        loyers,
+        depenses: [
+          depense({ montant: 640, ordures_menageres: 90 }),
+          depense({ id: "c", nature: "copropriete", montant: 1_100 }),
+          depense({ id: "f", nature: "cfe", montant: 210 }),
+        ],
+      }),
+      2026,
+      JOUR,
+      M
+    );
+    expect(l.recettes).toBe(605);
+    expect(l.totalCharges).toBe(640 + 1_100 + 210);
+    // Sans dépense, la fiche porte la part non récupérable : les provisions s'y ajoutent.
+    expect(ligneFiscale(b, suivi({ loyers }), 2026, JOUR, M).resultat).toBe(560 - 560);
   });
 
   it("réel : la dotation de la liasse prime sur l'estimation", () => {

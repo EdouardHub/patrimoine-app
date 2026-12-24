@@ -30,6 +30,8 @@ export function bienVierge(o: Partial<Bien> = {}): Bien {
     credit_date_debut: null,
     credit_crd: null,
     credit_crd_date: null,
+    credit_preteur: null,
+    credit_signe_le: null,
     bail_debut: null,
     bail_fin: null,
     bail_locataire: null,

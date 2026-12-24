@@ -7,9 +7,9 @@ En ligne : https://patrimoine-app-opal.vercel.app
 ## Ce que fait l'application
 
 - **Patrimoine** : valeur estimée, capital restant dû et trésorerie de chaque bien.
-- **Loyers et dépenses** : pointage mois par mois et journal daté, avec export CSV.
+- **Loyers et dépenses** : pointage mois par mois et journal daté, achats regroupés par chantier, export CSV.
 - **Calendrier** : grille au mois pour la courte durée (séjours, ménages, achats), frise sur douze mois pour un bail.
-- **Fiscal** : calcul à l'échelle du foyer, revenus fonciers et BIC, micro ou réel. L'écran ne signale un régime que s'il manque ou s'il coûte.
+- **Fiscal** : la déclaration remplie d'après les saisies de l'année, dans l'ordre des imprimés (2042, 2044, base du 2033-B), avec ce qu'il reste à compléter. Un régime n'est signalé que s'il manque ou s'il coûte.
 - **Sans compte** : simulateur d'achat et guides sourcés.
 
 Les calculs fiscaux sont indicatifs et n'ont pas été relus par un professionnel. Les valeurs sont rangées par année de revenus dans `lib/moteur/millesimes.ts`.

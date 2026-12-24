@@ -39,10 +39,17 @@ export function lignesFoncier(
   tmi: number | null
 ): Ligne[] {
   return [
-    { libelle: "Loyers hors charges", micro: v.loyers, reel: v.loyers },
+    {
+      libelle:
+        v.recettes > v.loyers
+          ? "Loyers hors charges et autres recettes"
+          : "Loyers hors charges",
+      micro: v.recettes,
+      reel: v.recettes,
+    },
     {
       libelle: `Abattement, ${pct(m.microFoncier.abattement)}`,
-      micro: v.micro.assiette - v.loyers,
+      micro: v.micro.assiette - v.recettes,
     },
     { libelle: "Charges", reel: -v.charges },
     { libelle: "Intérêts et assurance du prêt", reel: -v.interets },
@@ -66,22 +73,14 @@ export function lignesFoncier(
 export function lignesMeuble(
   v: VueMeuble,
   m: Millesime,
-  tmi: number | null,
-  /** Le seul montré ; absent, les deux. */
-  regime?: Regime
+  tmi: number | null
 ): Ligne[] {
-  const provisions = v.recettes - v.loyers;
   return [
     {
-      libelle: !provisions
-        ? "Recettes"
-        : regime === "micro"
-          ? "Recettes, provisions comprises"
-          : regime === "reel"
-            ? "Recettes hors provisions"
-            : "Recettes (micro : provisions comprises)",
+      libelle:
+        v.recettes > v.loyers ? "Recettes, provisions comprises" : "Recettes",
       micro: v.recettes,
-      reel: v.loyers,
+      reel: v.recettes,
     },
     {
       libelle: v.recettes

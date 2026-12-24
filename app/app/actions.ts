@@ -13,10 +13,13 @@ import { ajouterMois, aujourdhui, dateValide, moisDe } from "@/lib/dates";
 import { formatDateCourte } from "@/lib/format";
 import { Lecteur, type Resultat } from "@/lib/saisie";
 import {
+  LIGNES_COMPLEMENT,
+  NATURES_CHANTIER,
   NATURES_DEPENSE,
   ORIGINES_VALEUR,
   TYPES_EVENEMENT,
   type Bien,
+  type Depense,
   type Evenement,
   type Profil,
 } from "@/lib/types";
@@ -144,24 +147,57 @@ export async function pointerRecus(
 
 /* ── Dépenses ─────────────────────────────────────────────────────────────── */
 
+const seGroupe = (nature: unknown) =>
+  (NATURES_CHANTIER as readonly unknown[]).includes(nature);
+
+/** « salle de bain » rejoint « Salle de bain » : un chantier, une orthographe. */
+async function nomDuChantier(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  bienId: string,
+  nom: string
+): Promise<string> {
+  const { data } = await supabase
+    .from("depenses")
+    .select("chantier")
+    .eq("bien_id", bienId)
+    .not("chantier", "is", null);
+  const cle = (s: string) => s.toLocaleLowerCase("fr").replace(/\s+/g, " ");
+  return (
+    (data as Pick<Depense, "chantier">[] | null)?.find(
+      (d) => d.chantier && cle(d.chantier) === cle(nom)
+    )?.chantier ?? nom
+  );
+}
+
 export async function enregistrerDepense(
   donnees: FormData
 ): Promise<Resultat> {
   const { supabase, user } = await session();
   if (!user) return { ok: false, erreur: SESSION };
   const l = new Lecteur(donnees);
+  const nature = l.choix("nature", NATURES_DEPENSE);
   const ligne = {
     bien_id: l.texte("bien_id"),
     date: l.date("date"),
-    nature: l.choix("nature", NATURES_DEPENSE),
+    nature,
     montant: l.montant("montant"),
     libelle: l.texte("libelle"),
+    fournisseur: l.texte("fournisseur"),
+    chantier: seGroupe(nature) ? l.texte("chantier", 80) : null,
+    ordures_menageres:
+      nature === "taxe_fonciere" ? l.montant("ordures_menageres") : null,
   };
+  if ((ligne.ordures_menageres ?? 0) > (ligne.montant ?? Infinity)) {
+    l.erreurs.ordures_menageres = "Plus que la taxe elle-même.";
+  }
   l.exiger("bien_id", ligne.bien_id, "Choisissez un bien.");
   l.exiger("date", ligne.date, "Date requise.");
   l.exiger("nature", ligne.nature, "Choisissez une nature.");
   l.exiger("montant", ligne.montant || null, "Montant requis.");
   if (!l.valide) return l.refus();
+  if (ligne.chantier) {
+    ligne.chantier = await nomDuChantier(supabase, ligne.bien_id!, ligne.chantier);
+  }
 
   const id = l.texte("id");
   const { error } = id
@@ -178,6 +214,112 @@ export async function supprimerDepense(id: string): Promise<Resultat> {
     .delete()
     .eq("id", String(id));
   return terminer(error);
+}
+
+/** Réunit des achats d'un même bien sous un chantier ; sans nom, les sépare. */
+export async function grouperDepenses(
+  ids: string[],
+  chantier: string | null
+): Promise<Resultat> {
+  const { supabase, user } = await session();
+  if (!user) return { ok: false, erreur: SESSION };
+  const choisis = ids.slice(0, 500).map(String);
+  let nom = chantier == null ? null : String(chantier).trim().slice(0, 80);
+  if (nom === "") return { ok: false, erreur: "Donnez un nom au chantier." };
+  if (!choisis.length) return { ok: false, erreur: "Choisissez des achats." };
+  if (nom) {
+    const { data, error } = await supabase
+      .from("depenses")
+      .select("bien_id, nature")
+      .in("id", choisis);
+    if (error) return terminer(error);
+    const lues = data as Pick<Depense, "bien_id" | "nature">[];
+    if (new Set(lues.map((d) => d.bien_id)).size !== 1) {
+      return { ok: false, erreur: "Un chantier ne concerne qu'un seul bien." };
+    }
+    if (!lues.every((d) => seGroupe(d.nature))) {
+      return { ok: false, erreur: "Seuls des travaux ou des achats se groupent." };
+    }
+    nom = await nomDuChantier(supabase, lues[0].bien_id, nom);
+  }
+  const { error } = await supabase
+    .from("depenses")
+    .update({ chantier: nom })
+    .in("id", choisis);
+  return terminer(error);
+}
+
+/** La part d'ordures ménagères d'une taxe foncière, depuis l'écran fiscal. */
+export async function enregistrerOrdures(donnees: FormData): Promise<Resultat> {
+  const { supabase, user } = await session();
+  if (!user) return { ok: false, erreur: SESSION };
+  const l = new Lecteur(donnees);
+  const id = l.texte("depense_id");
+  const montant = l.montant("montant");
+  l.exiger("montant", montant, "Montant requis, 0 s'il n'y en a pas.");
+  if (!id || !l.valide) return l.refus();
+  const { data, error } = await supabase
+    .from("depenses")
+    .select("montant")
+    .eq("id", id)
+    .single();
+  if (error) return terminer(error);
+  if (montant! > Number(data.montant)) {
+    l.erreurs.montant = "Plus que la taxe elle-même.";
+    return l.refus();
+  }
+  const r = await supabase
+    .from("depenses")
+    .update({ ordures_menageres: montant })
+    .eq("id", id);
+  return terminer(r.error);
+}
+
+/* ── Déclaration ──────────────────────────────────────────────────────────── */
+
+/** Les lignes de la 2044 saisies à la main. N'écrit que les champs présents ; un champ vidé efface la ligne. */
+export async function enregistrerComplements(
+  donnees: FormData
+): Promise<Resultat> {
+  const { supabase, user } = await session();
+  if (!user) return { ok: false, erreur: SESSION };
+  const l = new Lecteur(donnees);
+  const bien_id = l.texte("bien_id");
+  const annee = l.montant("annee", 2100);
+  if (!bien_id || !annee || !Number.isInteger(annee) || annee < 1990) {
+    return { ok: false, erreur: ECHEC };
+  }
+  const presentes = LIGNES_COMPLEMENT.filter((n) => donnees.has(`ligne_${n}`));
+  const lues = presentes.map((ligne) => ({
+    ligne,
+    montant: l.montant(`ligne_${ligne}`),
+  }));
+  if (l.coche("requis")) {
+    lues.forEach((x) =>
+      l.exiger(`ligne_${x.ligne}`, x.montant, "Montant requis, 0 s'il n'y en a pas.")
+    );
+  }
+  if (!l.valide) return l.refus();
+  const vides = lues.filter((x) => x.montant == null).map((x) => x.ligne);
+  const pleines = lues
+    .filter((x) => x.montant != null)
+    .map((x) => ({ ...x, bien_id, annee, user_id: user.id }));
+  if (vides.length) {
+    const { error } = await supabase
+      .from("complements_fiscaux")
+      .delete()
+      .eq("bien_id", bien_id)
+      .eq("annee", annee)
+      .in("ligne", vides);
+    if (error) return terminer(error);
+  }
+  if (pleines.length) {
+    const { error } = await supabase
+      .from("complements_fiscaux")
+      .upsert(pleines, { onConflict: "bien_id,annee,ligne" });
+    return terminer(error);
+  }
+  return terminer(null);
 }
 
 /* ── Valeurs ──────────────────────────────────────────────────────────────── */
@@ -316,10 +458,8 @@ export async function enregistrerEvenement(
       bien_id: ligne.bien_id,
       date: ligne.debut,
       montant,
-      libelle:
-        [ligne.libelle ?? LIBELLE_EVENEMENT[type], ligne.personne]
-          .filter(Boolean)
-          .join(", ") || null,
+      libelle: ligne.libelle ?? LIBELLE_EVENEMENT[type],
+      fournisseur: ligne.personne,
     };
     if (depenseId) {
       const { error } = await supabase

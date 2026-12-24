@@ -75,11 +75,12 @@ export default async function PageDepenses({
                 ? `${lignes.length} dépense${lignes.length > 1 ? "s" : ""}, ${formatEuros(total)}`
                 : undefined
             }
-            pied="Copropriété : la part non récupérable. Taxe foncière : hors ordures ménagères si vous les refacturez. Les échéances de prêt sont calculées, pas à saisir."
+            pied="Les échéances de prêt sont calculées, pas à saisir."
           >
             <JournalDepenses
               key={annee}
               depenses={lignes}
+              connues={suivi.depenses}
               biens={noms}
               bienChoisi={
                 typeof params.bien === "string" ? params.bien : undefined

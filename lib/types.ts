@@ -65,6 +65,9 @@ export interface Bien {
   /** Capital restant dû relevé sur le tableau de la banque, et sa date. */
   credit_crd: number | null;
   credit_crd_date: string | null;
+  /** Nom et adresse de la banque, et date du contrat : la 2044 les demande. */
+  credit_preteur: string | null;
+  credit_signe_le: string | null;
 
   bail_debut: string | null;
   bail_fin: string | null;
@@ -169,6 +172,7 @@ export const NATURES_DEPENSE = [
   "travaux",
   "travaux_energie",
   "fonctionnement",
+  "cfe",
   "autre",
 ] as const;
 export type NatureDepense = (typeof NATURES_DEPENSE)[number];
@@ -180,6 +184,32 @@ export interface Depense {
   nature: NatureDepense;
   montant: number;
   libelle: string | null;
+  /** Même nom sur un même bien : des achats qui se déclarent en une ligne. */
+  chantier: string | null;
+  /** Entreprise ou magasin. */
+  fournisseur: string | null;
+  /** Taxe foncière seulement. null : pas renseignée. */
+  ordures_menageres: number | null;
+}
+
+/** Ce qui se regroupe en chantier. */
+export const NATURES_CHANTIER = [
+  "travaux",
+  "travaux_energie",
+  "fonctionnement",
+] as const satisfies readonly NatureDepense[];
+
+/* ── Déclaration (0015) ───────────────────────────────────────────────────── */
+
+export const LIGNES_COMPLEMENT = ["213", "225", "226", "230", "250"] as const;
+export type LigneComplement = (typeof LIGNES_COMPLEMENT)[number];
+
+/** Une ligne de la 2044 qu'aucun mouvement enregistré ne donne. */
+export interface Complement {
+  bien_id: string;
+  annee: number;
+  ligne: LigneComplement;
+  montant: number;
 }
 
 /* ── Calendrier (0013) ────────────────────────────────────────────────────── */

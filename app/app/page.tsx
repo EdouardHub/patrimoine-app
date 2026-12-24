@@ -69,7 +69,7 @@ export default async function PagePatrimoine() {
       </div>
       <p className="mt-4 text-[0.9375rem] text-muted-foreground">
         Montants à hauteur de votre quote-part. Trésorerie avant impôt : loyers
-        hors charges, moins dépenses et échéances de prêt.
+        et provisions encaissés, moins dépenses et échéances de prêt.
       </p>
     </div>
   );

@@ -24,14 +24,23 @@ export function journalCsv(
   jour: string
 ): string {
   const noms = new Map(biens.map((b) => [b.id, b.nom ?? "Sans nom"]));
-  const lignes: { date: string; bien: string; poste: string; libelle: string; montant: number }[] = [];
+  const lignes: {
+    date: string;
+    bien: string;
+    poste: string;
+    libelle: string;
+    montant: number;
+    chantier?: string | null;
+    fournisseur?: string | null;
+  }[] = [];
 
   for (const l of suivi.loyers) {
-    if (anneeDe(l.mois) !== annee || l.recu === 0) continue;
-    const bien = noms.get(l.bien_id) ?? "";
+    // Comme à la déclaration : l'année où l'argent arrive.
     const date = l.recu_le ?? l.mois;
+    if (anneeDe(date) !== annee || l.recu === 0) continue;
+    const bien = noms.get(l.bien_id) ?? "";
     const loyer = loyerHorsCharges(l);
-    const libelle = `Loyer de ${l.mois.slice(5, 7)}/${annee}`;
+    const libelle = `Loyer de ${l.mois.slice(5, 7)}/${l.mois.slice(0, 4)}`;
     lignes.push({ date, bien, poste: "Loyer hors charges", libelle, montant: loyer });
     if (l.recu > loyer) {
       lignes.push({
@@ -51,6 +60,8 @@ export function journalCsv(
       poste: LIBELLE_NATURE[d.nature],
       libelle: d.libelle ?? "",
       montant: -d.montant,
+      chantier: d.chantier,
+      fournisseur: d.fournisseur,
     });
   }
   for (const b of biens) {
@@ -70,13 +81,15 @@ export function journalCsv(
   return (
     "\ufeff" +
     [
-      "Date;Bien;Poste;Libellé;Montant",
+      "Date;Bien;Poste;Libellé;Chantier;Entreprise;Montant",
       ...lignes.map((l) =>
         [
           formatDateCourte(l.date),
           texte(l.bien),
           texte(l.poste),
           texte(l.libelle),
+          texte(l.chantier ?? ""),
+          texte(l.fournisseur ?? ""),
           nombre(l.montant),
         ].join(";")
       ),

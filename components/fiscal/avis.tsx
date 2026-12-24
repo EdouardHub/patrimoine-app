@@ -69,7 +69,11 @@ export function VoletAvis({
 
   if (avis.cas === "impose") {
     return (
-      <Volet titre={`${nom} : le micro est fermé`} detail={`${avis.motif}.`}>
+      <Volet
+        titre={`${nom} : le micro est fermé`}
+        detail={`${avis.motif}.`}
+        className="no-print"
+      >
         <Corps
           points={[
             [
@@ -94,6 +98,7 @@ export function VoletAvis({
     return (
       <Volet
         titre={`${nom} : régime à choisir`}
+        className="no-print"
         detail={
           ecart < 10
             ? "Les deux se valent cette année ; le micro demande moins de travail."
@@ -122,7 +127,7 @@ export function VoletAvis({
   const { vers, effet } = avis;
   const actuel: Regime = vers === "reel" ? "micro" : "reel";
   return (
-    <Volet {...direCout(categorie, avis, annee)}>
+    <Volet {...direCout(categorie, avis, annee)} className="no-print">
       <Corps points={demarche(categorie, vers, annee, effet, depuisInconnu)}>
         <Decider
           choix={[

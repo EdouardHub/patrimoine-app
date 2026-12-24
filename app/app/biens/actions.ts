@@ -95,6 +95,8 @@ export async function enregistrerBien(
       : null,
     credit_crd: credit ? l.montant("credit_crd") : null,
     credit_crd_date: credit ? l.date("credit_crd_date") : null,
+    credit_preteur: credit ? l.texte("credit_preteur") : null,
+    credit_signe_le: credit ? l.date("credit_signe_le") : null,
 
     actuellement_loue: loue,
     loyer_mensuel: l.montant("loyer_mensuel", 1_000_000),

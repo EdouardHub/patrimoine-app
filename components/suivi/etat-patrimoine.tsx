@@ -210,7 +210,7 @@ export function AnneesParc({ annees }: { annees: AnneeParc[] }) {
                 Net
               </th>
               <th scope="col" className="n">
-                Loyers encaissés
+                Encaissé
               </th>
               <th scope="col" className="n">
                 Dépenses
@@ -234,7 +234,7 @@ export function AnneesParc({ annees }: { annees: AnneeParc[] }) {
                   <td className="n">{formatEuros(parc.valeur)}</td>
                   <td className="n">{formatEuros(parc.dette)}</td>
                   <td className="n">{formatEuros(parc.net)}</td>
-                  {[t?.loyers, t?.depenses, t?.prets, t?.solde].map((v, i) => (
+                  {[t?.encaisse, t?.depenses, t?.prets, t?.solde].map((v, i) => (
                     <td key={i} className={i === 3 ? "n font-semibold" : "n"}>
                       {v == null ? <Vide /> : formatEuros(v)}
                     </td>

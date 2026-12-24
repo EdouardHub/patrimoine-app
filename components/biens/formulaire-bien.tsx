@@ -336,6 +336,19 @@ export function FormulaireBien({
                 defaut={bien?.credit_crd_date}
                 erreur={champs.credit_crd_date}
               />
+              <Texte
+                nom="credit_preteur"
+                libelle="Prêteur"
+                aide="Nom et adresse, pour la déclaration au réel."
+                defaut={bien?.credit_preteur}
+                className="lg:col-span-2"
+              />
+              <DateSaisie
+                nom="credit_signe_le"
+                libelle="Date du contrat de prêt"
+                defaut={bien?.credit_signe_le}
+                erreur={champs.credit_signe_le}
+              />
             </div>
             <p className="text-[0.9375rem] text-muted-foreground">
               Le relevé de la banque recale l&apos;échéancier : à renseigner après
@@ -450,14 +463,14 @@ export function FormulaireBien({
           <Montant
             nom="taxe_fonciere"
             libelle="Taxe foncière"
-            aide="Hors ordures ménagères refacturées."
+            aide="Hors ordures ménagères."
             defaut={bien?.taxe_fonciere}
             erreur={champs.taxe_fonciere}
           />
           <Montant
             nom="charges_copro_annuelles"
             libelle="Copropriété"
-            aide="Part non récupérable."
+            aide="Part non récupérable sur le locataire."
             defaut={bien?.charges_copro_annuelles}
             erreur={champs.charges_copro_annuelles}
           />
