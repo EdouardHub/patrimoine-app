@@ -133,6 +133,26 @@ export function Texte({
   );
 }
 
+/** Texte de plusieurs lignes ; sa hauteur suit la saisie là où le navigateur le permet. */
+export function Paragraphe({
+  defaut,
+  lignes = 3,
+  ...p
+}: Base & { defaut?: string | null; lignes?: number }) {
+  const id = useId();
+  return (
+    <Cadre id={id} {...p}>
+      <textarea
+        {...relie(id, p)}
+        name={p.nom}
+        defaultValue={defaut ?? ""}
+        rows={lignes}
+        className="champ-input block !h-auto resize-y py-2.5 leading-snug [field-sizing:content]"
+      />
+    </Cadre>
+  );
+}
+
 export function DateSaisie({
   defaut,
   requis,

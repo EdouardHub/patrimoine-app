@@ -10,6 +10,7 @@ import {
   Calculator,
   CalendarCheck,
   CalendarDays,
+  KeyRound,
   Landmark,
   LogOut,
   Menu,
@@ -34,8 +35,8 @@ import { cn } from "@/lib/utils";
 /*
   Navigation de l'espace connecté. Bureau (≥ 1024 px) : le bord gauche du tapis
   et sa règle graduée, le curseur jaune se cale devant l'écran courant. En
-  dessous : une barre de plexi à cinq entrées, le reste dans le menu du haut, le
-  fiscal compris : il se consulte au printemps, le calendrier toute l'année.
+  dessous : une barre de plexi à cinq entrées, le reste dans le menu du haut, la
+  location et le fiscal compris : le calendrier, lui, sert toute l'année.
 */
 
 interface Entree {
@@ -50,10 +51,12 @@ const PRINCIPALES: Entree[] = [
   { titre: "Calendrier", url: "/app/calendrier", icone: CalendarDays, exact: false },
   { titre: "Loyers", url: "/app/loyers", icone: CalendarCheck, exact: false },
   { titre: "Dépenses", url: "/app/depenses", icone: Receipt, exact: false },
+  { titre: "Location", url: "/app/location", icone: KeyRound, exact: false },
   { titre: "Fiscal", url: "/app/fiscal", icone: Landmark, exact: false },
 ];
 
-const FISCAL = PRINCIPALES[4];
+/** Hors de la barre du téléphone : on y passe de temps en temps. */
+const OCCASIONNELLES = PRINCIPALES.slice(4);
 
 const SECONDAIRES: Entree[] = [
   { titre: "Simuler un achat", url: "/simulateur", icone: Calculator, exact: true },
@@ -168,7 +171,7 @@ export function Sidebar({ email }: { email: string }) {
             <Menu />
           </GlassMenuTrigger>
           <GlassMenuContent align="end">
-            {[FISCAL, ...SECONDAIRES].map((e) => (
+            {[...OCCASIONNELLES, ...SECONDAIRES].map((e) => (
               <GlassMenuItem key={e.url} onSelect={() => router.push(e.url)}>
                 {e.titre}
               </GlassMenuItem>

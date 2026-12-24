@@ -243,9 +243,63 @@ export interface Evenement {
   depense_id: string | null;
 }
 
+/* ── Mise en location (0016) ──────────────────────────────────────────────── */
+
+export const NATURES_PIECE = [
+  "dpe",
+  "plomb",
+  "electricite",
+  "gaz",
+  "amiante",
+  "risques",
+  "bruit",
+  "permis_louer",
+  "enregistrement",
+  "bail",
+  "notice",
+  "reglement",
+  "caution",
+  "etat_des_lieux",
+  "inventaire",
+  "assurance_locataire",
+  "titre",
+  "assurance",
+  "immatriculation",
+  "autre",
+] as const;
+export type NaturePiece = (typeof NATURES_PIECE)[number];
+
+export interface Piece {
+  id: string;
+  bien_id: string;
+  nature: NaturePiece;
+  /** Nature « autre » seulement. */
+  libelle: string | null;
+  etablie_le: string | null;
+  /** Plomb : absence constatée, le constat ne se refait pas. */
+  sans_limite: boolean;
+  /** Dans le stockage privé. null : la pièce est gardée ailleurs. */
+  chemin: string | null;
+  fichier: string | null;
+  created_at: string;
+}
+
+/** Ce qui décide des pièces exigées. null : pas renseigné. */
+export interface TraitsLogement {
+  annee_construction: number | null;
+  /** Dernière réfection ; à défaut, l'installation a l'âge du bâtiment. */
+  annee_electricite: number | null;
+  gaz: boolean | null;
+  annee_gaz: number | null;
+  zone_risques: boolean | null;
+  zone_bruit: boolean | null;
+  permis_louer: "non" | "autorisation" | "declaration" | null;
+}
+
 export interface Suivi {
   valeurs: Valeur[];
   loyers: Loyer[];
   depenses: Depense[];
   evenements: Evenement[];
+  pieces: Piece[];
 }

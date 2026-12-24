@@ -16,7 +16,7 @@ export default function PageConfidentialite() {
         Politique de confidentialité
       </h1>
       <p className="source">
-        Dernière mise à jour : 23 décembre 2026
+        Dernière mise à jour : 24 décembre 2026
       </p>
 
       <p>
@@ -64,6 +64,15 @@ export default function PageConfidentialite() {
           qu&apos;à l&apos;affichage dans votre compte.
         </li>
         <li>
+          <strong>Pièces et contrats de location&nbsp;:</strong>{" "}
+          les documents que vous déposez (diagnostics, bail, attestations) et ce
+          que vous saisissez pour préparer un bail, un état des lieux ou un acte
+          de cautionnement&nbsp;: noms, adresses, coordonnées du locataire et de
+          la caution. Tout est facultatif, et s&apos;efface depuis le dossier du
+          bien. Les pièces d&apos;identité et les justificatifs de revenus des
+          candidats n&apos;y ont pas leur place.
+        </li>
+        <li>
           <strong>Anciennes données&nbsp;:</strong>{" "}
           les réponses au questionnaire de foyer et les simulations enregistrées
           avant décembre 2026 ne sont plus utilisées. Elles sont supprimées sur
@@ -83,8 +92,8 @@ export default function PageConfidentialite() {
       <p>
         Vos données servent uniquement à vous fournir le service&nbsp;: suivi de
         vos biens, de leurs loyers et de leurs dépenses, rappels
-        d&apos;échéances, calcul de l&apos;impôt sur vos loyers et
-        préparation de votre déclaration. Elles ne sont ni vendues, ni louées, ni
+        d&apos;échéances, calcul de l&apos;impôt sur vos loyers, préparation de
+        votre déclaration et de vos documents de location. Elles ne sont ni vendues, ni louées, ni
         utilisées à des fins de prospection.
       </p>
 
@@ -101,7 +110,7 @@ export default function PageConfidentialite() {
         <li>
           <strong>Supabase</strong>{" "}
           — hébergement de la
-          base de données et authentification. Vos données sont stockées dans
+          base de données et des fichiers, authentification. Vos données sont stockées dans
           l&apos;Union européenne (région de Paris, France).
         </li>
         <li>
@@ -172,7 +181,9 @@ export default function PageConfidentialite() {
         Les échanges avec le Site sont chiffrés (HTTPS). L&apos;accès à vos
         données est cloisonné par utilisateur au niveau de la base (règles de
         sécurité au niveau des lignes), de sorte que chacun n&apos;accède
-        qu&apos;à ses propres biens.
+        qu&apos;à ses propres biens. Les fichiers déposés sont dans un espace
+        privé&nbsp;: ils ne s&apos;ouvrent que depuis votre compte, par un lien
+        valable une minute.
       </p>
 
       <h2>11. Contact</h2>

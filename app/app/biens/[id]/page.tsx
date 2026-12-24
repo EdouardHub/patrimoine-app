@@ -71,6 +71,7 @@ export default async function PageBien({ params, searchParams }: Params) {
     loyers: suivi.loyers.filter((l) => l.bien_id === bien.id),
     depenses: suivi.depenses.filter((d) => d.bien_id === bien.id),
     evenements: suivi.evenements.filter((e) => e.bien_id === bien.id),
+    pieces: suivi.pieces.filter((p) => p.bien_id === bien.id),
   };
   const s = situationAu(bien, suivi.valeurs, jour);
   const pret = pretDe(bien);
@@ -143,6 +144,9 @@ export default async function PageBien({ params, searchParams }: Params) {
         }
         actions={
           <>
+            <Link href={`/app/location/${bien.id}`} className="bouton-2">
+              Mise en location
+            </Link>
             <Link href={`/app/biens/${bien.id}/revente`} className="bouton-2">
               Simuler une revente
             </Link>

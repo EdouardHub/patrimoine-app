@@ -1,4 +1,4 @@
-import type { Bien, Depense, Evenement, Suivi } from "./types";
+import type { Bien, Depense, Evenement, Piece, Suivi, TraitsLogement } from "./types";
 import { bienVierge } from "./bien";
 import { avecSejours } from "./calendrier";
 import { moisDeLAnnee } from "./dates";
@@ -128,6 +128,7 @@ const SAISI: Suivi = {
       fait: true,
     }),
   ],
+  pieces: [],
 };
 
 function depense(
@@ -185,4 +186,43 @@ function sejour(
 export const SUIVI_EXEMPLE: Suivi = {
   ...SAISI,
   loyers: avecSejours(SAISI.loyers, SAISI.evenements, JOUR_EXEMPLE),
+};
+
+/** Le dossier de location du T2 : son âge, sa commune, et les pièces déjà datées. */
+export const LOCATION_EXEMPLE: { traits: TraitsLogement; pieces: Piece[] } = {
+  traits: {
+    annee_construction: 1935,
+    annee_electricite: 1998,
+    gaz: false,
+    annee_gaz: null,
+    zone_risques: true,
+    zone_bruit: false,
+    permis_louer: "non",
+  },
+  pieces: (
+    [
+      ["dpe", "2023-11-14"],
+      ["plomb", "2023-11-14"],
+      ["electricite", "2023-11-14"],
+      ["amiante", "2023-11-14"],
+      ["risques", "2024-01-15"],
+      ["bail", "2024-01-22"],
+      ["notice", "2024-01-22"],
+      ["reglement", "2024-01-22"],
+      ["etat_des_lieux", "2024-02-01"],
+      ["assurance_locataire", "2025-02-03"],
+      ["titre", "2019-06-12"],
+      ["assurance", "2026-01-05"],
+    ] as const
+  ).map(([nature, etablie_le]) => ({
+    id: nature,
+    bien_id: "t2",
+    nature,
+    libelle: null,
+    etablie_le,
+    sans_limite: false,
+    chemin: null,
+    fichier: null,
+    created_at: `${etablie_le}T12:00:00Z`,
+  })),
 };
