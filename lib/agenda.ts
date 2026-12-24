@@ -171,6 +171,30 @@ export function rappels(
       }
     }
 
+    /* Assurance du locataire : l'attestation se redemande chaque année. */
+    if (b.actuellement_loue && !estCourteDuree(b)) {
+      const attestation = suivi.pieces
+        .filter(
+          (p) =>
+            p.bien_id === b.id && p.nature === "assurance_locataire" && p.etablie_le
+        )
+        .map((p) => p.etablie_le!)
+        .sort()
+        .at(-1);
+      const fin = attestation && ajouterMois(attestation, 12);
+      // Celle d'un locataire parti ne dit rien de l'actuel.
+      const actuelle =
+        !b.bail_debut || (attestation ?? "") >= ajouterMois(b.bail_debut, -3);
+      if (fin && actuelle && fin <= ajouterMois(jour, 1)) {
+        ajouter({
+          date: fin,
+          urgence: fin < jour ? "a_faire" : "a_venir",
+          texte: "Attestation d'assurance du locataire à redemander",
+          href: `/app/location/${b.id}`,
+        });
+      }
+    }
+
     /* Prêt */
     if (b.credit) {
       const fin = finDuPret(b);

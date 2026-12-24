@@ -726,7 +726,7 @@ export const GUIDES: Guide[] = [
                 "Durée (déterminée ou indéterminée) et préavis de résiliation pour chaque partie.",
                 "Dépôt de garantie (librement fixé, un à deux mois de loyer en pratique).",
                 "Charges récupérables prévues explicitement, et usage autorisé (stationnement uniquement).",
-                "État des risques (ERP) en annexe, comme pour toute location immobilière.",
+                "État des risques (ERP) en annexe, si le bien est dans une zone à risques.",
               ]}
             />
             <P>

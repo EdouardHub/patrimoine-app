@@ -44,12 +44,14 @@ export function formatPourcent(valeur: number, decimales = 1): string {
 
 /** « 12 avril 2019 ». UTC : une date sans heure ne doit pas glisser d'un jour. */
 export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("fr-FR", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  return new Date(iso)
+    .toLocaleDateString("fr-FR", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    })
+    .replace(/^1(?=\s)/, "1er");
 }
 
 /** « 12/04/2019 », pour les tableaux. */

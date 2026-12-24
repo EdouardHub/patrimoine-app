@@ -4,14 +4,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { Lecteur, type Resultat } from "@/lib/saisie";
-import { ajouterMois, aujourdhui } from "@/lib/dates";
-import { formatEuros } from "@/lib/format";
-import { estCourteDuree } from "@/lib/moteur/famille";
+import { aujourdhui } from "@/lib/dates";
+import { departDe } from "@/lib/depart";
 import {
   VALEURS_BP_ETAT_LOGEMENT,
   VALEURS_BP_NIVEAU_LOYER,
   type Bien,
-  type Evenement,
 } from "@/lib/types";
 
 const DPE = ["A", "B", "C", "D", "E", "F", "G"] as const;
@@ -162,8 +160,9 @@ export async function enregistrerBien(
     console.error(error?.message);
     return { ok: false, erreur: "L'enregistrement n'a pas abouti. Réessayez." };
   }
-  const depart: Depart[] | null =
-    avant && departDe(avant as Bien, ligne, l.date("depart_le"));
+  const depart = avant
+    ? departDe(avant as Bien, ligne, l.date("depart_le") ?? aujourdhui())
+    : null;
   if (depart) {
     const { error: e } = await supabase
       .from("evenements")
@@ -175,64 +174,17 @@ export async function enregistrerBien(
   return { ok: true, id: data.id };
 }
 
-/**
- * Le locataire change ou s'en va : la fiche ne garde que l'actuel, le calendrier
- * garde le précédent et date la restitution de son dépôt. Une simple correction
- * de nom ou de date n'est pas un départ.
- */
-type Depart = Pick<
-  Evenement,
-  "type" | "debut" | "fin" | "personne" | "libelle"
->;
-
-function departDe(
-  avant: Bien,
-  apres: Pick<Bien, "actuellement_loue" | "bail_debut" | "bail_locataire">,
-  /** Saisi quand la case « Loué actuellement » vient d'être décochée. */
-  departLe: string | null
-): Depart[] | null {
-  if (!avant.actuellement_loue || !avant.bail_debut || estCourteDuree(avant)) {
-    return null;
-  }
-  const parti = !apres.actuellement_loue;
-  const remplace =
-    apres.bail_debut != null &&
-    apres.bail_debut > avant.bail_debut &&
-    apres.bail_locataire !== avant.bail_locataire;
-  if (!parti && !remplace) return null;
-
-  const fin = remplace ? apres.bail_debut! : (departLe ?? aujourdhui());
-  if (fin <= avant.bail_debut) return null;
-  const vide = { fin: null, personne: null, libelle: null };
-  return [
-    {
-      ...vide,
-      type: "sejour" as const,
-      debut: avant.bail_debut,
-      fin,
-      personne: avant.bail_locataire,
-    },
-    // Loi du 6 juillet 1989, art. 22 : un mois, deux si l'état des lieux diffère.
-    ...(avant.type === "appartement" && avant.bail_depot
-      ? [
-          {
-            ...vide,
-            type: "echeance" as const,
-            debut: ajouterMois(fin, 1),
-            personne: avant.bail_locataire,
-            libelle: `Dépôt de garantie à rendre, ${formatEuros(avant.bail_depot)} (un mois de plus si l'état des lieux de sortie diffère)`,
-          },
-        ]
-      : []),
-  ];
-}
-
 export async function supprimerBien(id: string): Promise<Resultat> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/connexion");
+  const { data: pieces } = await supabase
+    .from("pieces")
+    .select("chemin")
+    .eq("bien_id", String(id))
+    .not("chemin", "is", null);
   // RLS : ne touche que les biens du propriétaire. Le suivi part avec la fiche.
   const { data, error } = await supabase
     .from("biens")
@@ -242,6 +194,13 @@ export async function supprimerBien(id: string): Promise<Resultat> {
   if (error || !data?.length) {
     console.error(error?.message);
     return { ok: false, erreur: "La suppression n'a pas abouti. Réessayez." };
+  }
+  // Le stockage ne suit pas les cascades de la base : ses fichiers s'effacent à part.
+  if (pieces?.length) {
+    const { error: e } = await supabase.storage
+      .from("pieces")
+      .remove(pieces.map((p) => p.chemin as string));
+    if (e) console.error(e.message);
   }
   revalidatePath("/app", "layout");
   redirect("/app?toast=bien-supprime");

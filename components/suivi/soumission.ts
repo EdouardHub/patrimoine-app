@@ -18,7 +18,11 @@ export function useEnvoi<T extends object>(
 
   function envoyer(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = e.currentTarget;
+    transmettre(e.currentTarget);
+  }
+
+  /** Le même envoi, pour un second bouton du formulaire. */
+  function transmettre(form: HTMLFormElement) {
     const donnees = new FormData(form);
     demarrer(async () => {
       const r = await action(donnees).catch(
@@ -40,7 +44,7 @@ export function useEnvoi<T extends object>(
       }
     });
   }
-  return { envoyer, enCours, erreur, champs };
+  return { envoyer, transmettre, enCours, erreur, champs };
 }
 
 /** Une action sans formulaire (pointer, supprimer) et son erreur éventuelle. */

@@ -14,6 +14,7 @@ import { GlassToaster, toast } from "@/components/liquid-glass/glass-toast";
 const MESSAGES: Record<string, string> = {
   "bien-enregistre": "Bien enregistré",
   "bien-supprime": "Bien supprimé",
+  "bail-reporte": "Bail reporté sur la fiche",
 };
 
 export function Toaster() {

@@ -69,5 +69,6 @@ export const suivi = (o: Partial<Suivi> = {}): Suivi => ({
   loyers: [],
   depenses: [],
   evenements: [],
+  pieces: [],
   ...o,
 });

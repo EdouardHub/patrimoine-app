@@ -418,6 +418,75 @@ body {
     background-position: right 0.95rem center;
   }
 
+  /* ── Les actes : baux, états des lieux, caution ───────────────────────── */
+
+  .acte {
+    font-size: 1rem;
+    line-height: 1.5;
+    overflow-wrap: break-word;
+  }
+  .acte h3 {
+    margin-top: 1.5rem;
+    font-weight: 700;
+    font-size: 1.0625rem;
+  }
+  .acte h4 {
+    margin-top: 0.875rem;
+    font-weight: 600;
+  }
+  .acte :is(p, ul, blockquote, .mentions, .grille) {
+    margin-top: 0.5rem;
+  }
+  .acte header p {
+    margin-top: 0.375rem;
+  }
+  .acte ul {
+    list-style: disc outside;
+    padding-left: 1.25rem;
+  }
+  .acte blockquote {
+    border-left: 3px solid var(--input);
+    padding-left: 0.875rem;
+  }
+  .acte .note {
+    font-size: 0.9375rem;
+    color: var(--muted-foreground);
+  }
+  .mentions > div {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 0 1rem;
+    padding: 0.1875rem 0;
+  }
+  .mentions dt {
+    color: var(--muted-foreground);
+  }
+  .mentions dd {
+    font-weight: 600;
+  }
+  /* Ce qui manque : visible à l'écran, un blanc à remplir sur le papier. */
+  .a-completer {
+    padding: 0 0.3rem;
+    background: rgb(255 217 31 / 0.4);
+    border-bottom: 1.5px dashed #8a7200;
+    font-weight: 500;
+  }
+  .grille {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+  }
+  .grille :is(th, td) {
+    border: 1px solid var(--input);
+    padding: 0.25rem 0.5rem;
+    text-align: left;
+    font-weight: 500;
+  }
+  .grille thead th {
+    font-weight: 600;
+  }
+
   /* ── Mouvement : on pose les pièces ───────────────────────────────────── */
 
   .pose {
@@ -473,6 +542,16 @@ body {
   Impression : un document imprimé n'a ni tapis, ni ombre, ni verre. La feuille
   garde son encre ; `.no-print` masque le chrome (navigation, boutons).
 */
+/* Un document de plusieurs feuilles se numérote. */
+@page {
+  margin: 14mm 14mm 17mm;
+  @bottom-center {
+    content: counter(page) " / " counter(pages);
+    font-family: Arial, sans-serif;
+    font-size: 8.5pt;
+    color: #45524d;
+  }
+}
 @media print {
   :root {
     --background: #ffffff;
@@ -496,6 +575,46 @@ body {
   }
   .no-print {
     display: none !important;
+  }
+  .acte {
+    font-size: 10pt;
+    line-height: 1.36;
+  }
+  .acte h3 {
+    margin-top: 1.05rem;
+    font-size: 11pt;
+  }
+  .acte h4 {
+    margin-top: 0.6rem;
+  }
+  .acte :is(p, ul, blockquote, .mentions, .grille) {
+    margin-top: 0.35rem;
+  }
+  .acte .cadre {
+    height: 5rem;
+  }
+  .acte .cadre-mention {
+    height: 9rem;
+  }
+  .acte h2 {
+    font-size: 14pt;
+  }
+  .acte :is(h3, h4) {
+    break-after: avoid;
+  }
+  .acte p {
+    orphans: 3;
+    widows: 3;
+  }
+  .acte :is(.mentions > div, .grille tr, blockquote) {
+    break-inside: avoid;
+  }
+  .a-completer {
+    display: inline-block;
+    min-width: 11rem;
+    background: none;
+    color: transparent;
+    border-bottom: 1px dotted #0a0a0a;
   }
   /* Les blocs ne doivent pas se couper en plein milieu entre deux pages. */
   .evite-coupure {
