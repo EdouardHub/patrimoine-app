@@ -111,7 +111,7 @@ function etapes(e: Partie): Etape[] {
       return [
         {
           libelle: "Un mois qui tient avec un jour de travail en moins",
-          mot: `${net >= 0 ? "+ " : "− "}${formatEuros(Math.abs(net))} par mois`,
+          mot: `${net >= 0 ? "+" : "−"}${formatEuros(Math.abs(net))} par mois`,
           part: borne(1 + net / Math.max(1, aRemplacer * 1.5)),
         },
         epargne(e, 6),

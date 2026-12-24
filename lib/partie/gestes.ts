@@ -503,7 +503,7 @@ export function demanderAugmentation(avant: Partie): Partie {
     if (h.chance(p)) {
       const plus = Math.round((e.moi.travail.salaire * h.entre(0.025, 0.06)) / 5) * 5;
       e.moi.travail.salaire += plus;
-      dire(e, { objet: "releve", titre: "Augmentation accordée", detail: `+ ${eur(plus)} par mois`, poids: 1 });
+      dire(e, { objet: "releve", titre: "Augmentation accordée", detail: `+${eur(plus)} par mois`, poids: 1 });
     } else {
       ressentir(e, "Une augmentation refusée", -4);
       dire(e, { objet: "releve", titre: "Augmentation refusée", detail: "À revoir l'an prochain", poids: 1 });

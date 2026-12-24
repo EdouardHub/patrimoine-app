@@ -443,7 +443,7 @@ export const ALEAS = {
         texte: `Encadrer l'équipe : ${eur(hausse)} de plus par mois, et des soirées qui débordent.`,
         donnees: { hausse },
         choix: [
-          { cle: "oui", libelle: "Accepter", effet: `+ ${eur(hausse)} par mois, neuf heures de moins pour vous` },
+          { cle: "oui", libelle: "Accepter", effet: `+${eur(hausse)} par mois, neuf heures de moins pour vous` },
           { cle: "non", libelle: "Rester où vous êtes" },
         ],
       };
@@ -452,7 +452,7 @@ export const ALEAS = {
       if (choix !== "oui") return;
       e.moi.travail.salaire += nb(m, "hausse");
       e.moi.heures -= 9;
-      dire(e, { objet: "releve", titre: "Vous encadrez l'équipe", detail: `+ ${eur(nb(m, "hausse"))} par mois`, poids: 2 });
+      dire(e, { objet: "releve", titre: "Vous encadrez l'équipe", detail: `+${eur(nb(m, "hausse"))} par mois`, poids: 2 });
     },
   },
 
@@ -573,7 +573,7 @@ export const ALEAS = {
         }`,
         donnees: { hausse, ville },
         choix: [
-          { cle: "oui", libelle: "Partir", effet: `+ ${eur(hausse)}, un déménagement, un nouveau loyer` },
+          { cle: "oui", libelle: "Partir", effet: `+${eur(hausse)}, un déménagement, un nouveau loyer` },
           { cle: "non", libelle: "Rester" },
         ],
       };

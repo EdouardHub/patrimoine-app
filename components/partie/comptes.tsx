@@ -77,7 +77,7 @@ export function VueComptes({ partie: e }: { partie: Partie }) {
                   <th scope="col">Bien</th>
                   <th scope="col" className="n">Vaudrait</th>
                   <th scope="col" className="n">Reste dû</th>
-                  <th scope="col" className="n">Loyer</th>
+                  <th scope="col" className="n">Loyer et charges</th>
                   <th scope="col" className="n">Charges, par an</th>
                   <th scope="col" className="n">Passé par le compte</th>
                 </tr>

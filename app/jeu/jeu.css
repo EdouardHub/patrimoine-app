@@ -14,6 +14,11 @@
     min-height: 100dvh;
   }
 
+  /* Ce qui reçoit le focus ne reste pas derrière la barre du temps. */
+  html:has(.j-table) {
+    scroll-padding-bottom: 6.75rem;
+  }
+
   /* ── En-tête ────────────────────────────────────────────────────────────── */
 
   .j-entete {
@@ -1046,9 +1051,12 @@
     columns: 3 21rem;
     column-gap: 1.25rem;
   }
+  /* D'un seul bloc : Safari coupait l'ombre d'une carte entre deux colonnes. */
   .j-colonnes > * {
-    break-inside: avoid;
+    display: inline-block;
+    width: 100%;
     margin-bottom: 1.25rem;
+    vertical-align: top;
   }
   .j-banques {
     display: grid;
@@ -1560,6 +1568,9 @@
     }
     .j-entete nav {
       display: none;
+    }
+    html:has(.j-table) {
+      scroll-padding-bottom: 11.5rem;
     }
     .j-pied {
       padding: 0;
