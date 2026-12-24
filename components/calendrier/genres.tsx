@@ -39,5 +39,4 @@ export function IconeGenre({
 }
 
 /** Trait d'occupation, commun à la grille et aux frises. */
-export const ALLURE_TRAIT =
-  "absolute flex items-center overflow-hidden bg-[#cfe3d8] text-[#0a4a35]";
+export const ALLURE_TRAIT = "dalle absolute flex items-center overflow-hidden";

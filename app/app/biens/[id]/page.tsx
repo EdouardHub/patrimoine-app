@@ -131,11 +131,11 @@ export default async function PageBien({ params, searchParams }: Params) {
   return (
     <div>
       <EnTete
-        retour={{ href: "/app", libelle: "Patrimoine" }}
+        retour={{ href: "/app", libelle: "Accueil" }}
         titre={nom}
         detail={
           <span className="flex items-center gap-3">
-            <Miniature bien={bien} className="h-12 w-12" />
+            <Miniature bien={bien} className="-mb-2 size-20" />
             <span>
               {nature}
               {adresse && <span className="block">{adresse}</span>}
@@ -220,10 +220,26 @@ export default async function PageBien({ params, searchParams }: Params) {
               </>
             )}
           </Bloc>
-          <Bloc titre="Prêt">
-            {!bien.credit ? (
-              <p className="py-1 text-muted-foreground">Aucun prêt en cours.</p>
-            ) : (
+          <Bloc
+            titre="Prêt"
+            note={
+              !bien.credit ? (
+                <p className="py-1 text-muted-foreground">
+                  Aucun prêt en cours.
+                </p>
+              ) : !pret ? (
+                <p className="pt-1 text-[0.9375rem] text-destructive">
+                  Échéancier incomplet : il manque le montant, le taux, la durée
+                  ou la mensualité.
+                </p>
+              ) : pret.debutSuppose && !bien.credit_crd ? (
+                <p className="pt-1 text-[0.9375rem] text-muted-foreground">
+                  Première échéance supposée un mois après l&apos;achat.
+                </p>
+              ) : null
+            }
+          >
+            {bien.credit ? (
               <>
                 <Ligne l="Emprunté" v={euros(bien.credit_montant)} />
                 <Ligne
@@ -247,21 +263,8 @@ export default async function PageBien({ params, searchParams }: Params) {
                   }
                 />
                 <Ligne l="Dernière échéance" v={jourDe(finDuPret(bien))} />
-                {!pret ? (
-                  <p className="pt-1 text-[0.9375rem] text-destructive">
-                    Échéancier incomplet : il manque le montant, le taux, la
-                    durée ou la mensualité.
-                  </p>
-                ) : (
-                  pret.debutSuppose &&
-                  !bien.credit_crd && (
-                    <p className="pt-1 text-[0.9375rem] text-muted-foreground">
-                      Première échéance supposée un mois après l&apos;achat.
-                    </p>
-                  )
-                )}
               </>
-            )}
+            ) : null}
           </Bloc>
         </div>
 
@@ -414,15 +417,19 @@ export default async function PageBien({ params, searchParams }: Params) {
 
 function Bloc({
   titre,
+  note,
   children,
 }: {
   titre: string;
+  /** Sous la liste, jamais dedans : une <dl> n'admet pas de paragraphe. */
+  note?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
     <section className="px-5 py-4">
       <h2 className="mb-2 text-[1.0625rem] font-bold">{titre}</h2>
-      <dl className="space-y-1">{children}</dl>
+      {children && <dl className="space-y-1">{children}</dl>}
+      {note}
     </section>
   );
 }

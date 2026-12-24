@@ -68,7 +68,7 @@ export function Periode({
   retour?: string;
 }) {
   const fleche =
-    "flex size-11 items-center justify-center rounded-[3px] hover:bg-muted";
+    "flex size-11 items-center justify-center rounded-coin hover:bg-muted";
   return (
     <nav aria-label="Période" className="flex items-center max-sm:-ml-3">
       {retour && (

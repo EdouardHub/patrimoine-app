@@ -39,8 +39,8 @@ export function Frise({
           className={cn(
             ALLURE_TRAIT,
             "top-1 h-6 px-1.5 text-[0.875rem] font-semibold whitespace-nowrap",
-            t.arrivee && "rounded-l-[3px]",
-            t.depart && "rounded-r-[3px]"
+            t.arrivee && "rounded-l-coin",
+            t.depart && "rounded-r-coin"
           )}
           style={{ left: `${(t.de / n) * 100}%`, width: `${((t.a - t.de) / n) * 100}%` }}
         >

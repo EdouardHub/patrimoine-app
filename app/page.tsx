@@ -133,7 +133,7 @@ export default function Accueil() {
           <p className="mt-3 text-muted-foreground">
             Dossier d&apos;exemple au {formatDate(JOUR_EXEMPLE)}.
           </p>
-          <div className="registre mt-6 space-y-5 rounded-[3px] p-3 sm:p-6">
+          <div className="registre mt-6 space-y-5 rounded-[16px] p-3 sm:p-6">
             <EtatPatrimoine
               liens={false}
               lignes={BIENS_EXEMPLE.map((bien) => ({
@@ -164,7 +164,7 @@ export default function Accueil() {
               montant saisi au calendrier rejoint les loyers ou les dépenses.
             </p>
           </div>
-          <div className="registre rounded-[3px] p-3 sm:p-6">
+          <div className="registre rounded-[16px] p-3 sm:p-6">
             <Volet
               titre={`Studio Saint-Hélier, ${formatMois(MOIS_EXEMPLE)}`}
               detail={`${SEJOURS.nuits} nuits occupées sur ${SEJOURS.sur}, ${formatEuros(SEJOURS.recettes ?? 0)} de séjours`}
@@ -196,7 +196,7 @@ export default function Accueil() {
               fiche.
             </p>
           </div>
-          <div className="registre rounded-[3px] p-3 sm:p-6">
+          <div className="registre rounded-[16px] p-3 sm:p-6">
             <Volet titre={`${T2.nom}, location vide`} detail={bilan(PIECES) ?? "Dossier complet"}>
               <ul className="divide-y divide-border">
                 {PIECES.filter((p) => MONTREES.includes(p.nature)).map((p) => {
@@ -235,7 +235,7 @@ export default function Accueil() {
                 avant la déclaration, avec la marche à suivre.
               </p>
             </div>
-            <div className="registre rounded-[3px] p-3 sm:p-6">
+            <div className="registre rounded-[16px] p-3 sm:p-6">
               <Volet {...direCout("foncier", AVIS, DERNIER_MILLESIME.annee)}>
                 <TableRegimes
                   lignes={lignesFoncier(

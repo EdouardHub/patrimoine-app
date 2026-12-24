@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 /* Primitives imprimées : feuille de carton, graduation, marque. */
@@ -38,14 +39,17 @@ export function Graduation({ className }: { className?: string }) {
   );
 }
 
-/** Le logo : un losange de lot, coupé net, et sa cote. */
+/** Le logo : une clé et sa maison, dans leur écusson. Le nom est toujours écrit à côté. */
 export function Marque({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 40 40" aria-hidden="true" className={cn("size-9", className)}>
-      <path d="M20 13 38 23.4 20 33.8 2 23.4Z" fill="var(--cutter)" />
-      <path d="M20 4 29 9.2v10.4L20 24.8 11 19.6V9.2Z" fill="#fcfdfb" />
-      <path d="M20 14.4 29 9.2v10.4L20 24.8Z" fill="#b9cbc1" />
-      <path d="M11 9.2 20 14.4v10.4L11 19.6Z" fill="#e4ece6" />
-    </svg>
+    <Image
+      src="/miniatures/logo.webp"
+      width={400}
+      height={400}
+      sizes="48px"
+      alt=""
+      loading="eager"
+      className={cn("size-10 flex-none rounded-[22.5%]", className)}
+    />
   );
 }

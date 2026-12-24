@@ -9,7 +9,7 @@ export default function PageNouveauBien() {
   return (
     <div>
       <EnTete
-        retour={{ href: "/app", libelle: "Patrimoine" }}
+        retour={{ href: "/app", libelle: "Accueil" }}
         titre="Ajouter un bien"
         detail="Seul le nom est obligatoire."
       />

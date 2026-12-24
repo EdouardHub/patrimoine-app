@@ -8,8 +8,11 @@
   - le tapis      → le fond ; texte clair, traits imprimés ;
   - la feuille    → carton plume blanc, à angles vifs : tout ce qui se lit ;
   - le plexi      → liquid glass : tout ce qui s'actionne.
-  L'espace connecté est un registre : papier uni, filets, tableaux. Ni ombre
-  portée, ni animation, ni chiffre plus grand que le texte qui l'entoure.
+  L'espace connecté est un registre posé sur une maquette : papier ivoire,
+  cartes mates à la tranche visible, vert émeraude, terre cuite et or pour les
+  seuls repères. Les miniatures (public/miniatures) y donnent l'état d'un coup
+  d'œil ; les tableaux restent des tableaux. app/app/maquette.css porte la scène
+  de l'accueil et les rails du calendrier.
   Une seule couleur vive, le jaune du cutter, réservée à l'action et au repère
   courant. Les tokens sont portés par la matière : dans une .feuille, les mêmes
   classes (text-muted-foreground, border-border…) basculent en encre sur blanc.
@@ -28,7 +31,9 @@
   --encre: #0d241e;
   --carton: #fcfdfb;
   --chant: #b4c3ba;
-
+  --papier: #fcfdfb;
+  /* Rayon des petits contrôles : vif sur le tapis, adouci dans le registre. */
+  --coin: 3px;
 
   --background: var(--tapis);
   --foreground: #f3fbf3;
@@ -76,11 +81,13 @@
   --color-encre: var(--encre);
   --color-carton: var(--carton);
   --color-chant: var(--chant);
+  --color-papier: var(--papier);
 
   --font-sans: var(--font-texte);
   --font-titre: var(--font-large);
 
   /* Carton coupé au cutter : angles presque vifs. Le verre, lui, est rond. */
+  --radius-coin: var(--coin);
   --radius-sm: 2px;
   --radius-md: 3px;
   --radius-lg: 3px;
@@ -157,8 +164,7 @@ body {
 
   /* ── La feuille ───────────────────────────────────────────────────────── */
 
-  .feuille,
-  .registre {
+  .feuille {
     --background: #fcfdfb;
     --foreground: #0d241e;
     --card: #f1f5f1;
@@ -197,16 +203,78 @@ body {
   /* ── Le registre ──────────────────────────────────────────────────────── */
 
   .registre {
-    --trait: #8fb3a3;
-    background: #f4f7f4;
+    --papier: #f5f1e8;
+    --encre: #075b49;
+    --trait: #cdbf9f;
+    --coin: 9px;
+    --background: #fffdf8;
+    --foreground: #12362c;
+    --card: #f3eee1;
+    --card-foreground: #12362c;
+    --muted: #f3eee1;
+    --muted-foreground: #4d6158;
+    --primary: #075b49;
+    --primary-foreground: #ffffff;
+    --secondary: #075b49;
+    --secondary-foreground: #ffffff;
+    --success: #075b49;
+    --destructive: #a63c1c;
+    --border: #e6ddca;
+    --input: #978d70;
+    --ring: #a67c22;
+    background: var(--papier);
     color: var(--foreground);
+    font-family: var(--font-registre, var(--font-texte)), "Repli texte", sans-serif;
     font-size: 1rem;
+    line-height: 1.45;
+  }
+  .registre ::selection {
+    background: #ecd08a;
+    color: #12362c;
+  }
+  .registre .titre {
+    font-family: inherit;
+    font-weight: 680;
+    font-stretch: 108%;
+    letter-spacing: -0.012em;
+    line-height: 1.1;
   }
 
+  /* Une carte mate : sa tranche dessous, une ombre longue et douce. */
   .volet {
-    background: #fff;
-    border: 1px solid var(--border);
-    border-radius: 3px;
+    background: var(--background);
+    border-radius: 14px;
+    box-shadow: 0 3px 0 #e2d8c4, 0 22px 36px -28px rgb(6 70 56 / 0.5);
+    /* Les lignes pleine largeur suivent l'arrondi. */
+    overflow: clip;
+  }
+  .volet :is(summary, li > a):focus-visible {
+    outline-offset: -3px;
+  }
+
+  /* Une dalle posée : séjour ou bail. --ep : son épaisseur. */
+  .dalle {
+    --ep: 3px;
+    --face: #a8c6ae;
+    --tranche: #7da286;
+    background: var(--face);
+    color: #12362c;
+    box-shadow: 0 var(--ep) 0 var(--tranche);
+  }
+  .dalle-rose {
+    --face: #ecd3bd;
+    --tranche: #cba486;
+    color: #4b2413;
+  }
+  .dalle-pale {
+    --face: #d9e6d8;
+    --tranche: #b4cbb6;
+    color: #2c4a3f;
+  }
+  .dalle-or {
+    --face: #fff0c4;
+    --tranche: #c79a3e;
+    color: #4a3407;
   }
 
   .tableau {
@@ -249,37 +317,43 @@ body {
     white-space: nowrap;
   }
 
+  /* Le bouton est une touche : il a une tranche et s'enfonce. */
   .bouton,
   .bouton-2 {
+    --tranche: #04392d;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
     min-height: 2.75rem;
     padding: 0 1rem;
-    border-radius: 3px;
-    border: 1.5px solid #0d241e;
+    border-radius: 10px;
     font-weight: 600;
     line-height: 1.2;
     white-space: nowrap;
-    transition: background-color 0.15s, border-color 0.15s;
+    cursor: pointer;
+    box-shadow: 0 3px 0 var(--tranche);
+    transition: background-color 0.15s, transform 0.12s, box-shadow 0.12s;
   }
   .bouton {
-    background: #0d241e;
+    background: #075b49;
     color: #fff;
   }
   .bouton:hover {
-    background: #0a6b53;
-    border-color: #0a6b53;
+    background: #0a6a55;
   }
   .bouton-2 {
-    background: #fff;
-    color: #0d241e;
-    border-color: var(--input);
+    --tranche: #d5c9ae;
+    background: #fffdf8;
+    color: #12362c;
+    box-shadow: 0 3px 0 var(--tranche), inset 0 0 0 1px #e2d8c4;
   }
   .bouton-2:hover {
-    border-color: #0d241e;
-    background: #edf2ed;
+    background: #fff;
+  }
+  :is(.bouton, .bouton-2):active {
+    transform: translateY(3px);
+    box-shadow: 0 0 0 var(--tranche), inset 0 0 0 1px rgb(0 0 0 / 0.06);
   }
   :is(.bouton, .bouton-2):disabled {
     opacity: 0.5;
@@ -410,6 +484,28 @@ body {
   .champ-input[aria-invalid="true"] {
     border-color: #b32d0c;
   }
+  .registre .champ-input {
+    border-radius: var(--coin);
+    border-width: 1px;
+    font-size: 1rem;
+    color: var(--foreground);
+  }
+  .registre .champ-input[type="date"] {
+    padding: 0 0.5rem 0 0.75rem;
+  }
+  .registre .champ-input::-webkit-calendar-picker-indicator {
+    margin-left: 0;
+  }
+  .registre .champ-input::placeholder {
+    color: #7c8579;
+  }
+  .registre .champ-input:hover {
+    border-color: #12362c;
+  }
+  .registre .champ-input:focus {
+    border-color: #075b49;
+    box-shadow: 0 0 0 3px rgb(199 154 62 / 0.5);
+  }
   select.champ-input {
     appearance: none;
     padding-right: 2.5rem;
@@ -467,8 +563,8 @@ body {
   /* Ce qui manque : visible à l'écran, un blanc à remplir sur le papier. */
   .a-completer {
     padding: 0 0.3rem;
-    background: rgb(255 217 31 / 0.4);
-    border-bottom: 1.5px dashed #8a7200;
+    background: rgb(236 208 138 / 0.5);
+    border-bottom: 1.5px dashed #8a6a1c;
     font-weight: 500;
   }
   .grille {
@@ -565,10 +661,12 @@ body {
     color: #0a0a0a;
   }
   .registre {
+    --papier: #ffffff;
     background: #ffffff;
   }
   .feuille,
   .volet {
+    overflow: visible;
     box-shadow: none !important;
     border: 0;
     padding: 0 !important;

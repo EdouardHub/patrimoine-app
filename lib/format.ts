@@ -61,11 +61,13 @@ export function formatDateCourte(iso: string): string {
 
 /** « 12 avr. », quand l'année va de soi. */
 export function formatJour(iso: string): string {
-  return new Date(iso).toLocaleDateString("fr-FR", {
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  });
+  return new Date(iso)
+    .toLocaleDateString("fr-FR", {
+      day: "numeric",
+      month: "short",
+      timeZone: "UTC",
+    })
+    .replace(/^1(?=\s)/, "1er");
 }
 
 /** « novembre 2026 » */

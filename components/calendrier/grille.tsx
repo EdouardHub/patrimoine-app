@@ -53,7 +53,7 @@ export function GrilleMois({
                 return (
                   <span
                     key={d}
-                    className="h-19 border-r border-b border-border bg-muted/60 px-1.5 pt-1 text-[0.875rem] text-muted-foreground/70 tabular-nums sm:h-22"
+                    className="h-19 border-r border-b border-border bg-muted/60 px-1.5 pt-1 text-[0.875rem] text-muted-foreground tabular-nums sm:h-22"
                   >
                     {Number(d.slice(8))}
                   </span>
@@ -80,7 +80,7 @@ export function GrilleMois({
                     className={cn(
                       "text-[0.875rem] leading-5 tabular-nums",
                       d === jour &&
-                        "-ml-0.5 rounded-[3px] bg-encre px-1 font-bold text-white"
+                        "-ml-0.5 rounded-coin bg-encre px-1 font-bold text-white"
                     )}
                   >
                     {Number(d.slice(8))}
@@ -110,8 +110,8 @@ export function GrilleMois({
                   className={cn(
                     ALLURE_TRAIT,
                     "inset-y-0 px-1.5 text-[0.875rem] font-semibold whitespace-nowrap",
-                    t.arrivee && "rounded-l-[3px]",
-                    t.depart && "rounded-r-[3px]"
+                    t.arrivee && "rounded-l-coin",
+                    t.depart && "rounded-r-coin"
                   )}
                   style={{
                     left: `${(t.de / 7) * 100}%`,

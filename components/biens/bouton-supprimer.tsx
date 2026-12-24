@@ -30,17 +30,17 @@ export function BoutonSupprimer({ bienId, nom }: { bienId: string; nom: string }
             Supprimer
           </button>
         </GlassDialogTrigger>
-        <GlassDialogContent tint={0.86} className="text-encre">
+        <GlassDialogContent tint={0.86} className="!rounded-[22px] text-encre">
           <GlassDialogTitle>Supprimer « {nom} » ?</GlassDialogTitle>
           <GlassDialogDescription>
             Sa fiche, ses loyers, ses dépenses et ses estimations seront effacés.
             C&apos;est définitif.
           </GlassDialogDescription>
           <GlassDialogFooter>
-            <GlassDialogClose>Annuler</GlassDialogClose>
+            <GlassDialogClose className="!rounded-coin">Annuler</GlassDialogClose>
             <GlassDialogClose
               variant="solid"
-              className="!bg-[#b32d0c]"
+              className="!rounded-coin !bg-[#a63c1c]"
               onClick={() => lancer(() => supprimerBien(bienId))}
             >
               Supprimer

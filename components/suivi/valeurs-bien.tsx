@@ -69,7 +69,7 @@ export function ValeursBien({
                     )
                       geste.lancer(() => supprimerValeur(v.id));
                   }}
-                  className="flex size-11 items-center justify-center rounded-[3px] text-muted-foreground hover:bg-muted hover:text-destructive"
+                  className="flex size-11 items-center justify-center rounded-coin text-muted-foreground hover:bg-muted hover:text-destructive"
                 >
                   <Trash2 className="size-4" />
                 </button>

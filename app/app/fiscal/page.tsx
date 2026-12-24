@@ -229,7 +229,7 @@ export default async function PageFiscal({
 
         {vues.length > 0 && (
           <Volet titre={`Impôt sur les revenus ${annee}`} className="no-print">
-            <Defilant libelle={`Impôt sur les revenus ${annee}`}>
+            <Defilant libelle={`Impôt ${annee}, tableau par catégorie`}>
               <table className="tableau">
                 <thead>
                   <tr>

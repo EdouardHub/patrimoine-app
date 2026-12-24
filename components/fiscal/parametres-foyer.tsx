@@ -67,7 +67,7 @@ export function QuestionsFiscales({
                   name={`regime_${c}`}
                   value={valeur}
                   onChange={() => setChoix((x) => ({ ...x, [c]: valeur }))}
-                  className="mt-0.5 size-5 flex-none accent-[#0a6b53]"
+                  className="mt-0.5 size-5 flex-none accent-secondary"
                 />
                 <span>
                   <span className="font-semibold">{titre}</span> : {piece}
