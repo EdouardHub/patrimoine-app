@@ -4,6 +4,7 @@ import { Graduation, Marque } from "./matieres";
 const LIENS = [
   { libelle: "Simulateur", href: "/simulateur" },
   { libelle: "Guides", href: "/guides" },
+  { libelle: "Pierre à pierre, le jeu", href: "/jeu" },
   { libelle: "Mentions légales", href: "/mentions-legales" },
   { libelle: "Confidentialité", href: "/confidentialite" },
 ];

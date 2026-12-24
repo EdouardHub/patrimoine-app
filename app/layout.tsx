@@ -57,6 +57,8 @@ export default function RootLayout({
   return (
     <html
       lang="fr"
+      // Le défilement doux reste aux ancres : d'une page à l'autre, Next arrive en haut d'un coup.
+      data-scroll-behavior="smooth"
       className={`${texte.variable} ${large.variable} antialiased`}
     >
       <body className="tapis flex min-h-dvh flex-col">

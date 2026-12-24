@@ -9,6 +9,7 @@ import {
   Calculator,
   CalendarCheck,
   CalendarDays,
+  Dices,
   House,
   KeyRound,
   Landmark,
@@ -24,9 +25,10 @@ import { cn } from "@/lib/utils";
 
 /*
   Navigation de l'espace connecté. Bureau (≥ 1024 px) : un panneau vert forêt,
-  la plaque ivoire se cale sur l'écran courant. En dessous : une barre à cinq
-  entrées, le reste dans le menu du haut, la location et le fiscal compris : le
-  calendrier, lui, sert toute l'année.
+  la plaque ivoire se cale sur l'écran courant ; sur un écran bas, les lignes se
+  resserrent pour que tout tienne. En dessous : une barre à cinq entrées, le
+  reste dans le menu du haut, la location et le fiscal compris : le calendrier,
+  lui, sert toute l'année.
 */
 
 interface Entree {
@@ -51,6 +53,7 @@ const OCCASIONNELLES = PRINCIPALES.slice(4);
 const SECONDAIRES: Entree[] = [
   { titre: "Simuler un achat", url: "/simulateur", icone: Calculator, exact: true },
   { titre: "Guides", url: "/guides", icone: BookOpen, exact: false },
+  { titre: "Pierre à pierre", url: "/jeu", icone: Dices, exact: false },
 ];
 
 const NOUVEAU = "/app/biens/nouveau";
@@ -88,7 +91,7 @@ export function Sidebar({ email }: { email: string }) {
           href={e.url}
           aria-current={actif ? "page" : undefined}
           className={cn(
-            "relative flex h-11 items-center gap-3 rounded-[9px] px-3 transition-colors",
+            "relative flex h-11 items-center gap-3 rounded-[9px] px-3 transition-colors [@media(max-height:42.75rem)]:h-10",
             actif
               ? "font-semibold text-[#064638]"
               : "font-medium text-[#d5e4d6] hover:bg-[#0b5847] hover:text-white"
@@ -117,7 +120,7 @@ export function Sidebar({ email }: { email: string }) {
           <Link
             href={NOUVEAU}
             aria-current={pathname === NOUVEAU ? "page" : undefined}
-            className="my-5 flex h-11 items-center gap-3 rounded-[10px] bg-[#0b5847] px-3 font-semibold text-white shadow-[0_3px_0_#04332a] transition-[background-color,transform,box-shadow] hover:bg-[#0e6552] active:translate-y-[3px] active:shadow-none"
+            className="my-5 flex h-11 items-center gap-3 rounded-[10px] bg-[#0b5847] px-3 font-semibold text-white shadow-[0_3px_0_#04332a] transition-[background-color,transform,box-shadow] hover:bg-[#0e6552] active:translate-y-[3px] active:shadow-none [@media(max-height:42.75rem)]:my-3"
           >
             <Plus className="size-5 text-[#ecd08a]" strokeWidth={2.4} aria-hidden="true" />
             Ajouter un bien
