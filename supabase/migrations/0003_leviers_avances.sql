@@ -1,4 +1,4 @@
--- 0003_leviers_avances.sql — profondeur experte (retours Edouard 08/07/2026) :
+-- 0003_leviers_avances.sql — profondeur experte :
 -- niveau base/avance sur les règles + 4 leviers avancés sourcés.
 -- Source de vérité : docs/fiscalite-parking.md section 10 (leviers 11-14).
 

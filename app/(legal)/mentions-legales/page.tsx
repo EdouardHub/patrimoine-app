@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LienContact } from "../contact";
 
 export const metadata: Metadata = {
   title: "Mentions légales — Mes biens",
@@ -14,7 +15,7 @@ export default function PageMentionsLegales() {
         Mentions légales
       </h1>
       <p className="source">
-        Dernière mise à jour : 17 juillet 2026
+        Dernière mise à jour : 26 décembre 2026
       </p>
 
       <h2>Éditeur du site</h2>
@@ -32,15 +33,11 @@ export default function PageMentionsLegales() {
         <li>
           <strong>Adresse :</strong>{" "}
           communiquée sur
-          demande, à l&apos;adresse de contact ci-dessous.
+          demande, par le contact ci-dessous.
         </li>
         <li>
           <strong>Contact :</strong>{" "}
-          <a
-            href="mailto:contact@mes-biens.fr"
-          >
-            contact@mes-biens.fr
-          </a>
+          <LienContact />
         </li>
       </ul>
 
@@ -51,8 +48,8 @@ export default function PageMentionsLegales() {
       <p>
         L&apos;application est hébergée par&nbsp;:
         <br />
-        <strong>Vercel Inc.</strong> — 340 S Lemon Ave
-        #4133, Walnut, CA 91789, États-Unis —{" "}
+        <strong>Vercel Inc.</strong> — 440 N Barranca Avenue
+        #4133, Covina, CA 91723, États-Unis —{" "}
         <a
           href="https://vercel.com"
           target="_blank"
@@ -108,13 +105,8 @@ export default function PageMentionsLegales() {
 
       <h2>Contact</h2>
       <p>
-        Pour toute question relative au Site&nbsp;:{" "}
-        <a
-          href="mailto:contact@mes-biens.fr"
-        >
-          contact@mes-biens.fr
-        </a>
-        .
+        Pour toute question relative au Site, écrivez à l&apos;éditeur depuis{" "}
+        <LienContact />.
       </p>
 
       <p className="source">

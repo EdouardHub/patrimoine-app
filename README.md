@@ -17,7 +17,7 @@ Les calculs fiscaux et les modèles de contrat sont indicatifs et n'ont pas ét�
 
 ## Lancer le projet
 
-Il faut Node 20.9 ou plus récent et un projet [Supabase](https://supabase.com).
+Il faut Node 22.12 ou plus récent et un projet [Supabase](https://supabase.com).
 
 ```bash
 npm ci
