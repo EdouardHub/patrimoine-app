@@ -7,6 +7,9 @@
 */
 export const URL_SITE = "https://patrimoine-app-opal.vercel.app";
 
+/** Où joindre l'éditeur : les pages légales y renvoient. */
+export const URL_CONTACT = "https://github.com/EdouardHub";
+
 /** Chemin interne ("/guides") → URL absolue, telle qu'attendue dans un sitemap. */
 export function urlAbsolue(chemin: string): string {
   return new URL(chemin, URL_SITE).toString();

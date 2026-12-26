@@ -1,8 +1,7 @@
 name: CI
 
 # Gate qualité mécanique : types + lint + tests du moteur fiscal.
-# Tourne sur chaque PR et sur main. Le Réviseur et Edouard s'appuient sur ce
-# signal vert/rouge avant toute fusion.
+# Tourne sur chaque PR et sur main : rien ne se fusionne tant que c'est rouge.
 
 on:
   pull_request:
@@ -19,7 +18,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
 
       - name: Install

@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LienContact } from "../contact";
 
 export const metadata: Metadata = {
   title: "Politique de confidentialité — Mes biens",
   description:
     "Comment Mes biens traite vos données personnelles : données collectées, finalités, hébergement dans l'Union européenne, durée de conservation et vos droits (RGPD).",
 };
-
-const CONTACT = "contact@mes-biens.fr";
 
 export default function PageConfidentialite() {
   return (
@@ -16,7 +15,7 @@ export default function PageConfidentialite() {
         Politique de confidentialité
       </h1>
       <p className="source">
-        Dernière mise à jour : 24 décembre 2026
+        Dernière mise à jour : 26 décembre 2026
       </p>
 
       <p>
@@ -29,13 +28,7 @@ export default function PageConfidentialite() {
       <h2>1. Responsable du traitement</h2>
       <p>
         Le responsable du traitement est l&apos;éditeur du Site&nbsp;: Edouard
-        Vigneron, joignable à{" "}
-        <a
-          href={`mailto:${CONTACT}`}
-        >
-          {CONTACT}
-        </a>
-        .
+        Vigneron, joignable depuis <LienContact />.
       </p>
 
       <h2>2. Données que nous collectons</h2>
@@ -161,13 +154,7 @@ export default function PageConfidentialite() {
         et à la loi Informatique et Libertés, vous disposez d&apos;un droit
         d&apos;accès, de rectification, d&apos;effacement, de limitation, de
         portabilité et d&apos;opposition sur vos données. Vous pouvez exercer ces
-        droits en écrivant à{" "}
-        <a
-          href={`mailto:${CONTACT}`}
-        >
-          {CONTACT}
-        </a>
-        .
+        droits en écrivant à l&apos;éditeur depuis <LienContact />.
       </p>
       <p>
         Vous pouvez également introduire une réclamation auprès de la CNIL
@@ -194,13 +181,8 @@ export default function PageConfidentialite() {
 
       <h2>11. Contact</h2>
       <p>
-        Pour toute question sur cette politique ou vos données&nbsp;:{" "}
-        <a
-          href={`mailto:${CONTACT}`}
-        >
-          {CONTACT}
-        </a>
-        .
+        Pour toute question sur cette politique ou vos données, écrivez à
+        l&apos;éditeur depuis <LienContact />.
       </p>
 
       <p className="source">
